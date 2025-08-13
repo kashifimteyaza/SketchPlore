@@ -75,7 +75,7 @@ export function InitialProjectForm({ isOpen, onClose, onSubmit, existingData }: 
       setStylePreferences([])
       setDesignConstraints("")
     }
-  }, [existingData, isOpen]) // Re-run when existingData or isOpen changes
+  }, [existingData]) // Re-run only when existingData changes
 
   /**
    * Adds a new reference link to the list if it's not empty and not a duplicate.
@@ -114,15 +114,15 @@ export function InitialProjectForm({ isOpen, onClose, onSubmit, existingData }: 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault() // Prevent default form submission behavior
 
-    // Basic validation for project name
-    if (!projectName.trim()) {
-      alert("Project name is required")
+    // For existing data (editing mode), project name is required
+    if (existingData && !projectName.trim()) {
+      alert("Project name is required when editing existing settings")
       return
     }
 
     // Construct the data object to be submitted
     const formData: ProjectFormData = {
-      projectName: projectName.trim(),
+      projectName: projectName.trim() || "Untitled Project",
       description: description.trim(),
       referenceLinks,
       targetPlatform,
@@ -137,15 +137,19 @@ export function InitialProjectForm({ isOpen, onClose, onSubmit, existingData }: 
 
   /**
    * Handles the cancellation of the form.
-   * If it's the initial setup, prevents closing without submission.
+   * Now allows users to skip project setup entirely.
    */
   const handleCancel = () => {
-    if (!existingData) {
-      // If this is the first time setup, prevent closing without submitting
-      alert("Please complete the project setup to continue.")
-      return
-    }
-    onClose() // Close the dialog if it's not the initial setup
+    onClose() // Allow closing the dialog regardless of setup status
+  }
+
+  /**
+   * Handles skipping the project setup entirely.
+   * For users who want to use the app without providing project context.
+   */
+  const handleSkipSetup = () => {
+    console.log("📝 User chose to skip project setup")
+    onClose() // Simply close the dialog without submitting any data
   }
 
   return (
@@ -154,25 +158,24 @@ export function InitialProjectForm({ isOpen, onClose, onSubmit, existingData }: 
         {" "}
         {/* Added z-[1000] to ensure it's on top */}
         <DialogHeader>
-          <DialogTitle>{existingData ? "Edit Project Settings" : "Welcome to StudioPlore"}</DialogTitle>
+          <DialogTitle>{existingData ? "Edit Project Settings" : "Welcome to SketchPlore"}</DialogTitle>
           <DialogDescription>
             {existingData
               ? "Update your project settings to improve AI generation quality."
-              : "Let's set up your project to help our AI create better designs for you. This context will guide the AI."}
+              : "Set up your project to help our AI create better designs for you. This context will guide the AI's understanding of your goals. You can skip this step and start sketching immediately if you prefer."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Project Name Field */}
           <div className="space-y-2">
             <Label htmlFor="projectName" className="text-sm font-medium">
-              Project Name *
+              Project Name {!existingData && <span className="text-gray-400">(Optional)</span>}
             </Label>
             <Input
               id="projectName"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
               placeholder="e.g., Landing Page Redesign"
-              required
             />
           </div>
 
@@ -271,13 +274,20 @@ export function InitialProjectForm({ isOpen, onClose, onSubmit, existingData }: 
           </div>
 
           {/* Form Actions */}
-          <div className="flex justify-end gap-3 pt-4">
-            {existingData && (
+          <div className="flex justify-between gap-3 pt-4">
+            <div className="flex gap-2">
+              {!existingData && (
+                <Button type="button" variant="ghost" onClick={handleSkipSetup} className="text-gray-500">
+                  Skip Setup
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
               <Button type="button" variant="outline" onClick={handleCancel}>
-                Cancel
+                {existingData ? "Cancel" : "Cancel"}
               </Button>
-            )}
-            <Button type="submit">{existingData ? "Update Settings" : "Start Creating"}</Button>
+              <Button type="submit">{existingData ? "Update Settings" : "Complete Setup"}</Button>
+            </div>
           </div>
         </form>
       </DialogContent>

@@ -1,3 +1,5 @@
+// types/shapes.ts
+
 /**
  * Type definitions for animated shapes and application state
  */

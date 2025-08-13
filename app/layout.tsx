@@ -1,12 +1,25 @@
+//code: app/layout.tsx
+
 import type React from "react"
 import type { Metadata } from "next"
 import { ThemeProvider } from "@/components/theme-provider"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "Sketch to Animation Platform",
+  title: "SketchPlore",
   description: "Convert hand-drawn sketches into animated code using AI",
-    generator: 'v0.dev'
+  authors: [
+    {
+      name: "Kashif Imteyaz",
+    },
+  ],
+  keywords: [
+    "AI",
+    "animation",
+    "hand-drawn",
+    "sketch",
+    "code generation"
+  ],
 }
 
 export default function RootLayout({

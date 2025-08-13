@@ -1,7 +1,9 @@
+
+
 "use client"
 
 import type React from "react"
-import { Code, Sparkles } from "lucide-react" // Import Sparkles here
+import { Code, Copy, Check } from "lucide-react"
 
 import { useState, useRef, useCallback, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -13,24 +15,24 @@ import type { DesignIteration } from "@/types/project"
 import { deployHtmlToHosting } from "@/lib/deploy"
 
 interface ResizableCodePanelProps {
-  activeIteration: DesignIteration | null // Now receives the active iteration object
+  activeIteration: DesignIteration | null
   onCodeUpdate?: (updatedResult: MakeRealResult) => void
   isCollapsed: boolean
   onToggleCollapse: () => void
-  width: number // Percentage of screen width
+  width: number
   onWidthChange: (width: number) => void
   designIterations: DesignIteration[]
   activeIterationId: string | null
   onIterationChange: (id: string | null) => void
-  isGenerating: boolean // New prop to indicate if AI is generating
+  isGenerating: boolean
 }
 
 /**
  * Resizable and collapsible code preview panel
- * Features: Drag-to-resize, iteration tabs, live preview, and follow-up status
+ * Enhanced with copy functionality and better edit support
  */
 export function ResizableCodePanel({
-  activeIteration, // Use activeIteration directly
+  activeIteration,
   onCodeUpdate,
   isCollapsed,
   onToggleCollapse,
@@ -39,27 +41,36 @@ export function ResizableCodePanel({
   designIterations,
   activeIterationId,
   onIterationChange,
-  isGenerating, // New prop
+  isGenerating,
 }: ResizableCodePanelProps) {
   const [activeTab, setActiveTab] = useState("preview")
   const [isEditing, setIsEditing] = useState(false)
+  const [editedCode, setEditedCode] = useState("")
   const [isResizing, setIsResizing] = useState(false)
+  const [copySuccess, setCopySuccess] = useState(false)
+  const [htmlCopySuccess, setHtmlCopySuccess] = useState(false)
   const resizeRef = useRef<HTMLDivElement>(null)
   const startXRef = useRef<number>(0)
   const startWidthRef = useRef<number>(0)
 
+  // Update edited code when active iteration changes
+  useEffect(() => {
+    if (activeIteration?.result) {
+      setEditedCode(createFullHtmlDocument(activeIteration.result))
+    }
+  }, [activeIteration])
+
   // Ensure the active tab is "preview" or "code" if a new iteration becomes active
   useEffect(() => {
     if (activeIteration && activeTab === "follow-up" && !isGenerating) {
-      setActiveTab("preview") // Switch back to preview if follow-up is done
+      setActiveTab("preview")
     } else if (isGenerating && activeTab !== "follow-up") {
-      setActiveTab("follow-up") // Automatically switch to follow-up tab when generating
+      setActiveTab("follow-up")
     }
   }, [activeIteration, activeTab, isGenerating])
 
   /**
    * Handle mouse down on resize handle
-   * Initiates the resize operation
    */
   const handleResizeStart = useCallback(
     (e: React.MouseEvent) => {
@@ -68,7 +79,6 @@ export function ResizableCodePanel({
       startXRef.current = e.clientX
       startWidthRef.current = width
 
-      // Add global mouse event listeners
       document.addEventListener("mousemove", handleResizeMove)
       document.addEventListener("mouseup", handleResizeEnd)
       document.body.style.cursor = "col-resize"
@@ -79,13 +89,12 @@ export function ResizableCodePanel({
 
   /**
    * Handle mouse move during resize
-   * Updates panel width based on mouse position
    */
   const handleResizeMove = useCallback(
     (e: MouseEvent) => {
       if (!isResizing) return
 
-      const deltaX = startXRef.current - e.clientX // Inverted because we're resizing from left edge
+      const deltaX = startXRef.current - e.clientX
       const containerWidth = window.innerWidth
       const deltaPercent = (deltaX / containerWidth) * 100
       const newWidth = Math.max(20, Math.min(80, startWidthRef.current + deltaPercent))
@@ -97,7 +106,6 @@ export function ResizableCodePanel({
 
   /**
    * Handle mouse up to end resize
-   * Cleans up event listeners and cursor styles
    */
   const handleResizeEnd = useCallback(() => {
     setIsResizing(false)
@@ -118,6 +126,57 @@ export function ResizableCodePanel({
       document.body.style.userSelect = ""
     }
   }, [handleResizeMove, handleResizeEnd])
+
+  /**
+   * Copy HTML code to clipboard
+   */
+  const copyToClipboard = useCallback(async () => {
+    if (!activeIteration?.result) return
+
+    try {
+      const htmlContent = createFullHtmlDocument(activeIteration.result)
+      await navigator.clipboard.writeText(htmlContent)
+      setCopySuccess(true)
+      setTimeout(() => setCopySuccess(false), 2000)
+      console.log("HTML code copied to clipboard")
+    } catch (error) {
+      console.error("Failed to copy to clipboard:", error)
+      // Fallback: create a temporary textarea
+      const textarea = document.createElement("textarea")
+      textarea.value = createFullHtmlDocument(activeIteration.result)
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand("copy")
+      document.body.removeChild(textarea)
+      setCopySuccess(true)
+      setTimeout(() => setCopySuccess(false), 2000)
+    }
+  }, [activeIteration?.result])
+
+  /**
+   * Copy only HTML content to clipboard
+   */
+  const copyHtmlToClipboard = useCallback(async () => {
+    if (!activeIteration?.result?.html) return
+
+    try {
+      await navigator.clipboard.writeText(activeIteration.result.html)
+      setHtmlCopySuccess(true)
+      setTimeout(() => setHtmlCopySuccess(false), 2000)
+      console.log("HTML content copied to clipboard")
+    } catch (error) {
+      console.error("Failed to copy HTML to clipboard:", error)
+      // Fallback: create a temporary textarea
+      const textarea = document.createElement("textarea")
+      textarea.value = activeIteration.result.html
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand("copy")
+      document.body.removeChild(textarea)
+      setHtmlCopySuccess(true)
+      setTimeout(() => setHtmlCopySuccess(false), 2000)
+    }
+  }, [activeIteration?.result?.html])
 
   /**
    * Download generated code as file
@@ -158,9 +217,38 @@ export function ResizableCodePanel({
   }, [activeIteration?.result])
 
   /**
+   * Handle code editing save
+   */
+  const handleSaveEdit = useCallback(() => {
+    if (!activeIteration?.result || !onCodeUpdate) return
+
+    try {
+      // For now, we'll just update the HTML part
+      // In a more sophisticated implementation, you might parse the HTML to extract CSS and JS
+      const updatedResult: MakeRealResult = {
+        ...activeIteration.result,
+        html: editedCode,
+      }
+
+      onCodeUpdate(updatedResult)
+      setIsEditing(false)
+      console.log("Code updated successfully")
+    } catch (error) {
+      console.error("Failed to update code:", error)
+      alert("Failed to update code. Please check your HTML syntax.")
+    }
+  }, [activeIteration?.result, editedCode, onCodeUpdate])
+
+  /**
    * Create complete HTML document from result
    */
   const createFullHtmlDocument = useCallback((result: MakeRealResult): string => {
+    // If the HTML already contains DOCTYPE, return as is
+    if (result.html.includes("<!DOCTYPE html>")) {
+      return result.html
+    }
+
+    // Otherwise, wrap it in a complete document
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -240,24 +328,7 @@ export function ResizableCodePanel({
           )}
         </div>
 
-        {/* Iteration Tabs */}
-        {designIterations.length > 0 && (
-          <div className="px-4 py-2 border-b border-border bg-muted/30 flex-shrink-0">
-            <div className="flex items-center gap-2 overflow-x-auto">
-              <span className="text-xs text-muted-foreground whitespace-nowrap">Iterations:</span>
-              {designIterations.map((iteration) => (
-                <Badge
-                  key={iteration.id}
-                  variant={activeIterationId === iteration.id ? "default" : "outline"}
-                  className="cursor-pointer whitespace-nowrap"
-                  onClick={() => onIterationChange(iteration.id)}
-                >
-                  {iteration.name}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
+        
 
         {/* Content Area */}
         <div className="flex-1 overflow-hidden">
@@ -267,7 +338,7 @@ export function ResizableCodePanel({
               <div className="text-center">
                 <Eye className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
                 <p className="text-lg font-medium">No design generated yet</p>
-                <p className="text-sm mt-1">Draw something and click "Animate" to get started</p>
+                <p className="text-sm mt-1">Draw something and click "Re-Animate" to get started</p>
               </div>
             </div>
           ) : (
@@ -283,13 +354,26 @@ export function ResizableCodePanel({
                     <Code className="w-4 h-4 mr-2" />
                     Code
                   </TabsTrigger>
-                  {/* <TabsTrigger value="follow-up" disabled={!isGenerating && !activeIteration?.feedback}>
-                    <Sparkles className="w-4 h-4 mr-2" />
-                    Follow Up
-                  </TabsTrigger> */}
                 </TabsList>
 
                 <div className="flex items-center gap-2">
+                  {/* Copy Full Document Button */}
+                  {/* <Button onClick={copyToClipboard} size="sm" variant="outline" disabled={!activeIteration?.result}>
+                    {copySuccess ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                    {copySuccess ? "Copied!" : "Copy Full"}
+                  </Button> */}
+
+                  {/* Copy HTML Only Button */}
+                  <Button
+                    onClick={copyHtmlToClipboard}
+                    size="sm"
+                    variant="outline"
+                    disabled={!activeIteration?.result?.html}
+                  >
+                    {htmlCopySuccess ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                    {htmlCopySuccess ? "HTML Copied!" : "Copy HTML"}
+                  </Button>
+
                   <Button
                     onClick={() =>
                       downloadFile(createFullHtmlDocument(activeIteration?.result!), "design.html", "text/html")
@@ -326,15 +410,25 @@ export function ResizableCodePanel({
                 <TabsContent value="code" className="h-full m-0">
                   <div className="h-full p-4 overflow-auto">
                     {isEditing ? (
-                      <textarea
-                        value={activeIteration ? createFullHtmlDocument(activeIteration.result) : ""}
-                        onChange={(e) => {
-                          // Handle code updates if needed
-                          console.log("Code updated:", e.target.value.length, "characters")
-                        }}
-                        className="w-full h-full font-mono text-sm border border-border rounded-lg p-4 resize-none bg-background"
-                        placeholder="HTML code..."
-                      />
+                      <div className="h-full flex flex-col">
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="text-sm font-medium">Edit HTML Code</h4>
+                          <div className="flex gap-2">
+                            <Button onClick={() => setIsEditing(false)} size="sm" variant="outline">
+                              Cancel
+                            </Button>
+                            <Button onClick={handleSaveEdit} size="sm" variant="default">
+                              Save Changes
+                            </Button>
+                          </div>
+                        </div>
+                        <textarea
+                          value={editedCode}
+                          onChange={(e) => setEditedCode(e.target.value)}
+                          className="flex-1 w-full font-mono text-sm border border-border rounded-lg p-4 resize-none bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                          placeholder="HTML code..."
+                        />
+                      </div>
                     ) : (
                       <pre className="h-full bg-muted text-foreground p-4 rounded-lg overflow-auto text-sm">
                         <code className="whitespace-pre-wrap break-all">
@@ -345,49 +439,20 @@ export function ResizableCodePanel({
                   </div>
                 </TabsContent>
 
-                {/* Follow Up Tab */}
+                {/* Follow Up Tab - only shown during generation */}
                 <TabsContent value="follow-up" className="h-full m-0">
                   <div className="h-full p-4 overflow-auto flex flex-col items-center justify-center text-center">
                     {isGenerating ? (
                       <div className="flex flex-col items-center gap-4">
                         <Loader2 className="w-16 h-16 animate-spin text-primary" />
-                        <h3 className="text-xl font-medium">AI is generating improvements...</h3>
-                        <p className="text-muted-foreground">This might take a moment. Please wait.</p>
-                      </div>
-                    ) : activeIteration?.feedback ? (
-                      <div className="w-full max-w-md space-y-4 text-left">
-                        <h3 className="text-xl font-medium text-foreground">Feedback for this Iteration:</h3>
-                        <div className="bg-muted p-4 rounded-lg">
-                          <p className="text-sm font-medium text-muted-foreground mb-2">Improvements Requested:</p>
-                          <p className="text-foreground">
-                            {activeIteration.feedback.improvements || "No specific improvements requested."}
-                          </p>
-                        </div>
-                        <div className="bg-muted p-4 rounded-lg">
-                          <p className="text-sm font-medium text-muted-foreground mb-2">Animations Status:</p>
-                          <p className="text-foreground">
-                            {activeIteration.feedback.animationsOk
-                              ? "Animations were working well."
-                              : "Animations needed attention."}
-                          </p>
-                        </div>
-                        {activeIteration.feedback.additionalNotes && (
-                          <div className="bg-muted p-4 rounded-lg">
-                            <p className="text-sm font-medium text-muted-foreground mb-2">Additional Notes:</p>
-                            <p className="text-foreground">{activeIteration.feedback.additionalNotes}</p>
-                          </div>
-                        )}
-                        <p className="text-sm text-muted-foreground mt-4">
-                          This iteration was generated based on the feedback above.
-                        </p>
+                        <h3 className="text-xl font-medium">AI is generating physics simulation...</h3>
+                        <p className="text-muted-foreground">Using enhanced prompting and multiple input formats.</p>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center gap-4">
-                        <Sparkles className="w-16 h-16 text-muted-foreground/50" />
-                        <h3 className="text-xl font-medium">No follow-up feedback for this design.</h3>
-                        <p className="text-muted-foreground">
-                          Click "Improve Design" on the canvas to provide feedback and generate a new iteration.
-                        </p>
+                        <Eye className="w-16 h-16 text-muted-foreground/50" />
+                        <h3 className="text-xl font-medium">Generation complete!</h3>
+                        <p className="text-muted-foreground">Check the Preview tab to see your physics simulation.</p>
                       </div>
                     )}
                   </div>

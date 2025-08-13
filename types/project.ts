@@ -1,5 +1,6 @@
+// types/project.ts
 /**
- * Type definitions for project management and design iterations within the AI Design Studio.
+ * Type definitions for project management and design iterations within the sketcplore.
  */
 
 /**
