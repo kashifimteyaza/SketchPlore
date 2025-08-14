@@ -11,6 +11,9 @@ export type MetallicBallShape = TLBaseShape<
     density: number
     restitution: number
     friction: number
+    frictionAir?: number
+    frictionStatic?: number
+    frictionLevel?: 'light' | 'medium' | 'heavy'
   }
 >
 
@@ -44,7 +47,7 @@ export class MetallicBallShapeUtil extends ShapeUtil<MetallicBallShape> {
 
   // Render the metallic ball with realistic appearance
   component(shape: MetallicBallShape) {
-  const { w, h, material } = shape.props
+  const { w, h, material, frictionLevel } = shape.props
   const isSelected = this.editor.getSelectedShapeIds().includes(shape.id)
     
     const materialColors = {
@@ -53,6 +56,13 @@ export class MetallicBallShapeUtil extends ShapeUtil<MetallicBallShape> {
       copper: '#B87333',
       iron: '#646464',
       wood: '#8B4513'
+    }
+
+    // Friction overlay colors
+    const frictionColors = {
+      light: 'rgba(135, 206, 235, 0.3)',
+      medium: 'rgba(255, 165, 0, 0.4)',
+      heavy: 'rgba(178, 34, 34, 0.5)'
     }
 
     const materialProperties = {
@@ -65,6 +75,7 @@ export class MetallicBallShapeUtil extends ShapeUtil<MetallicBallShape> {
 
     // Different styling for wood vs metals
     const isWood = material === 'wood'
+    const frictionColor = frictionLevel ? frictionColors[frictionLevel] : null
     
     const getBackgroundStyle = () => {
       if (isWood) {
@@ -131,6 +142,16 @@ export class MetallicBallShapeUtil extends ShapeUtil<MetallicBallShape> {
             }}
           >
             {materialProperties[material].symbol}
+            {frictionLevel && (
+              <div style={{ 
+                fontSize: '6px', 
+                opacity: 0.8,
+                color: frictionLevel === 'heavy' ? '#fff' : '#333',
+                marginTop: '1px'
+              }}>
+                {frictionLevel.toUpperCase()}
+              </div>
+            )}
           </div>
           
           {/* Density indicator */}
@@ -146,6 +167,23 @@ export class MetallicBallShapeUtil extends ShapeUtil<MetallicBallShape> {
           >
             {material.charAt(0).toUpperCase()}
           </div>
+
+          {/* Friction overlay effect */}
+          {frictionColor && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                borderRadius: '50%',
+                backgroundColor: frictionColor,
+                pointerEvents: 'none',
+                mixBlendMode: 'multiply'
+              }}
+            />
+          )}
 
           {/* Interactive rotation handle overlay (only when selected) */}
           {isSelected && (

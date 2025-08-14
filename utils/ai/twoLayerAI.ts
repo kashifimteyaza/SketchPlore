@@ -1325,8 +1325,24 @@ export function generateUnlimitedCanvasFallbackHTML(shapes: TldrawShape[], exact
   console.log("[FALLBACK] Canvas size:", `${bounds.width}x${bounds.height}px`)
   console.log("[FALLBACK] Exact dimensions to process:", exactDimensions.length)
 
+  // Check if we have shapes that will be processed by exportToMatter
+  const hasExportableShapes = shapes.some(shape => 
+    ['metallic-ball', 'physics-rectangle', 'physics-polygon', 'water-zone', 'friction-zone', 'dotted-path'].includes(shape.type)
+  )
+  
+  // Filter out shapes that will be processed by exportToMatter to avoid duplicates
+  let filteredDimensions = exactDimensions
+  if (hasExportableShapes) {
+    filteredDimensions = exactDimensions.filter((dim) => {
+      const shape = shapes.find((s) => s.id === dim.id)
+      // Only include shapes that won't be recreated by exportToMatter
+      return !shape?.type || !['metallic-ball', 'physics-rectangle', 'physics-polygon'].includes(shape.type)
+    })
+    console.log(`[FALLBACK] Filtered out ${exactDimensions.length - filteredDimensions.length} dimensions to avoid duplicates`)
+  }
+
   // Generate physics bodies with exact dimensions
-  const physicsCode = exactDimensions
+  const physicsCode = filteredDimensions
     .map((dim, i) => {
       console.log(`[FALLBACK] Processing exact dimension ${i}:`, dim)
 
@@ -1462,6 +1478,8 @@ export function generateUnlimitedCanvasFallbackHTML(shapes: TldrawShape[], exact
             const bodies = [];
             const constraints = [];
             const anchorMap = {};
+            const frictionZones = [];
+            const waterZones = [];
             
             shapes.forEach(shape => {
                 if (shape.type === 'dotted-path') {
@@ -1494,10 +1512,401 @@ export function generateUnlimitedCanvasFallbackHTML(shapes: TldrawShape[], exact
                         Matter.Composite.add(engine.world, anchorBody);
                         anchorMap[anchorId] = anchorBody;
                     });
+                } else if (shape.type === 'friction-zone') {
+                    // Create friction zone bodies
+                    const zoneId = \`friction_zone_\${shape.id}\`;
+                    const centerX = shape.x + (shape.props.w || 100) / 2;
+                    const centerY = shape.y + (shape.props.h || 100) / 2;
+                    const width = shape.props.w || 100;
+                    const height = shape.props.h || 100;
+                    
+                    // Get friction properties from shape
+                    const friction = shape.props.friction || 0.5;
+                    const frictionAir = shape.props.frictionAir || 0.01;
+                    const frictionStatic = shape.props.frictionStatic || 0.5;
+                    const frictionLevel = shape.props.frictionLevel || 'medium';
+                    
+                    bodies.push({
+                        id: zoneId,
+                        type: 'friction-zone',
+                        x: centerX,
+                        y: centerY,
+                        width: width,
+                        height: height,
+                        friction: friction,
+                        frictionAir: frictionAir,
+                        frictionStatic: frictionStatic,
+                        frictionLevel: frictionLevel
+                    });
+                    
+                    // Create friction zone body in Matter.js world
+                    const frictionZoneBody = Matter.Bodies.rectangle(centerX, centerY, width, height, {
+                        isStatic: true,
+                        isSensor: true,
+                        label: 'friction-zone',
+                        render: { 
+                            visible: true,
+                            fillStyle: frictionLevel === 'light' ? 'rgba(135, 206, 235, 0.3)' :
+                                      frictionLevel === 'medium' ? 'rgba(255, 165, 0, 0.3)' :
+                                      'rgba(178, 34, 34, 0.3)',
+                            strokeStyle: frictionLevel === 'light' ? '#87CEEB' :
+                                        frictionLevel === 'medium' ? '#FFA500' :
+                                        '#B22222',
+                            lineWidth: 2
+                        },
+                        // Store friction properties on the body
+                        frictionProperties: {
+                            friction: friction,
+                            frictionAir: frictionAir,
+                            frictionStatic: frictionStatic,
+                            frictionLevel: frictionLevel
+                        }
+                    });
+                    
+                    Matter.Composite.add(engine.world, frictionZoneBody);
+                    frictionZones.push(frictionZoneBody);
+                } else if (shape.type === 'water-zone') {
+                    // Create water zone bodies with buoyancy effects
+                    const zoneId = \`water_zone_\${shape.id}\`;
+                    const centerX = shape.x + (shape.props.w || 100) / 2;
+                    const centerY = shape.y + (shape.props.h || 100) / 2;
+                    const width = shape.props.w || 100;
+                    const height = shape.props.h || 100;
+                    
+                    // Get water properties from shape
+                    const density = shape.props.density || 1.0;
+                    const buoyancy = shape.props.buoyancy || 0.016;
+                    const viscosity = shape.props.viscosity || 0.02;
+                    const waterDepth = shape.props.waterDepth || 'medium';
+                    
+                    bodies.push({
+                        id: zoneId,
+                        type: 'water-zone',
+                        x: centerX,
+                        y: centerY,
+                        width: width,
+                        height: height,
+                        density: density,
+                        buoyancy: buoyancy,
+                        viscosity: viscosity,
+                        waterDepth: waterDepth
+                    });
+                    
+                    // Create water zone body in Matter.js world
+                    const waterZoneBody = Matter.Bodies.rectangle(centerX, centerY, width, height, {
+                        isStatic: true,
+                        isSensor: true,
+                        label: 'water-zone',
+                        render: { 
+                            visible: true,
+                            fillStyle: waterDepth === 'shallow' ? 'rgba(135, 206, 235, 0.4)' :
+                                      waterDepth === 'medium' ? 'rgba(70, 130, 180, 0.6)' :
+                                      'rgba(25, 25, 112, 0.8)',
+                            strokeStyle: waterDepth === 'shallow' ? '#4682B4' :
+                                        waterDepth === 'medium' ? '#2F4F4F' :
+                                        '#000080',
+                            lineWidth: 2
+                        },
+                        // Store water properties on the body
+                        waterProperties: {
+                            density: density,
+                            buoyancy: buoyancy,
+                            viscosity: viscosity,
+                            waterDepth: waterDepth
+                        }
+                    });
+                    
+                    Matter.Composite.add(engine.world, waterZoneBody);
+                    waterZones.push(waterZoneBody);
+                } else if (shape.type === 'metallic-ball') {
+                    // Create metallic ball (circle) bodies with material properties
+                    const centerX = shape.x + (shape.props.radius || 30);
+                    const centerY = shape.y + (shape.props.radius || 30);
+                    const radius = shape.props.radius || 30;
+                    const material = shape.props.material || 'steel';
+                    
+                    // Material property mappings
+                    const materialProperties = {
+                        wood: { density: 0.0006, restitution: 0.5, friction: 0.4, color: '#8B4513' },
+                        steel: { density: 0.008, restitution: 0.3, friction: 0.6, color: '#C0C0C0' },
+                        aluminum: { density: 0.003, restitution: 0.4, friction: 0.3, color: '#A8A8A8' },
+                        copper: { density: 0.009, restitution: 0.2, friction: 0.5, color: '#B87333' },
+                        iron: { density: 0.007, restitution: 0.3, friction: 0.7, color: '#696969' }
+                    };
+                    
+                    const props = materialProperties[material] || materialProperties.steel;
+                    
+                    bodies.push({
+                        id: \`metallic_ball_\${shape.id}\`,
+                        type: 'metallic-ball',
+                        x: centerX,
+                        y: centerY,
+                        radius: radius,
+                        material: material,
+                        density: props.density,
+                        restitution: props.restitution,
+                        friction: props.friction
+                    });
+                    
+                    // Create metallic ball body in Matter.js world
+                    const ballBody = Matter.Bodies.circle(centerX, centerY, radius, {
+                        density: props.density,
+                        restitution: props.restitution,
+                        friction: props.friction,
+                        render: {
+                            fillStyle: props.color,
+                            strokeStyle: props.color + 'aa',
+                            lineWidth: 2
+                        }
+                    });
+                    
+                    Matter.Composite.add(engine.world, ballBody);
+                } else if (shape.type === 'physics-rectangle') {
+                    // Create physics rectangle bodies with material properties
+                    const centerX = shape.x + (shape.props.w || 100) / 2;
+                    const centerY = shape.y + (shape.props.h || 100) / 2;
+                    const width = shape.props.w || 100;
+                    const height = shape.props.h || 100;
+                    const material = shape.props.material || 'steel';
+                    
+                    // Material property mappings
+                    const materialProperties = {
+                        wood: { density: 0.0006, restitution: 0.5, friction: 0.4, color: '#8B4513' },
+                        steel: { density: 0.008, restitution: 0.3, friction: 0.6, color: '#C0C0C0' },
+                        aluminum: { density: 0.003, restitution: 0.4, friction: 0.3, color: '#A8A8A8' },
+                        copper: { density: 0.009, restitution: 0.2, friction: 0.5, color: '#B87333' },
+                        iron: { density: 0.007, restitution: 0.3, friction: 0.7, color: '#696969' }
+                    };
+                    
+                    const props = materialProperties[material] || materialProperties.steel;
+                    
+                    bodies.push({
+                        id: \`physics_rectangle_\${shape.id}\`,
+                        type: 'physics-rectangle',
+                        x: centerX,
+                        y: centerY,
+                        width: width,
+                        height: height,
+                        material: material,
+                        density: props.density,
+                        restitution: props.restitution,
+                        friction: props.friction
+                    });
+                    
+                    // Create physics rectangle body in Matter.js world
+                    const rectBody = Matter.Bodies.rectangle(centerX, centerY, width, height, {
+                        density: props.density,
+                        restitution: props.restitution,
+                        friction: props.friction,
+                        render: {
+                            fillStyle: props.color,
+                            strokeStyle: props.color + 'aa',
+                            lineWidth: 2
+                        }
+                    });
+                    
+                    Matter.Composite.add(engine.world, rectBody);
+                } else if (shape.type === 'physics-polygon') {
+                    // Create physics polygon bodies with material properties
+                    const centerX = shape.x + (shape.props.w || 100) / 2;
+                    const centerY = shape.y + (shape.props.h || 100) / 2;
+                    const width = shape.props.w || 100;
+                    const height = shape.props.h || 100;
+                    const sides = shape.props.sides || 6;
+                    const material = shape.props.material || 'steel';
+                    
+                    // Material property mappings
+                    const materialProperties = {
+                        wood: { density: 0.0006, restitution: 0.5, friction: 0.4, color: '#8B4513' },
+                        steel: { density: 0.008, restitution: 0.3, friction: 0.6, color: '#C0C0C0' },
+                        aluminum: { density: 0.003, restitution: 0.4, friction: 0.3, color: '#A8A8A8' },
+                        copper: { density: 0.009, restitution: 0.2, friction: 0.5, color: '#B87333' },
+                        iron: { density: 0.007, restitution: 0.3, friction: 0.7, color: '#696969' }
+                    };
+                    
+                    const props = materialProperties[material] || materialProperties.steel;
+                    
+                    bodies.push({
+                        id: \`physics_polygon_\${shape.id}\`,
+                        type: 'physics-polygon',
+                        x: centerX,
+                        y: centerY,
+                        width: width,
+                        height: height,
+                        sides: sides,
+                        material: material,
+                        density: props.density,
+                        restitution: props.restitution,
+                        friction: props.friction
+                    });
+                    
+                    // Create physics polygon body in Matter.js world
+                    const radius = Math.min(width, height) / 2;
+                    const polygonBody = Matter.Bodies.polygon(centerX, centerY, sides, radius, {
+                        density: props.density,
+                        restitution: props.restitution,
+                        friction: props.friction,
+                        render: {
+                            fillStyle: props.color,
+                            strokeStyle: props.color + 'aa',
+                            lineWidth: 2
+                        }
+                    });
+                    
+                    Matter.Composite.add(engine.world, polygonBody);
                 }
             });
             
-            return { bodies, constraints, anchorMap };
+            // Add collision detection for friction zones
+            if (frictionZones.length > 0) {
+                const originalBodiesInZones = new Map();
+                
+                Matter.Events.on(engine, 'beforeUpdate', () => {
+                    const allBodies = Matter.Composite.allBodies(engine.world);
+                    const dynamicBodies = allBodies.filter(body => 
+                        !body.isStatic && !body.isSensor && body.label !== 'friction-zone'
+                    );
+                    
+                    dynamicBodies.forEach(body => {
+                        let inAnyZone = false;
+                        let currentZone = null;
+                        
+                        // Check if body is in any friction zone
+                        frictionZones.forEach(zone => {
+                            const dx = Math.abs(body.position.x - zone.position.x);
+                            const dy = Math.abs(body.position.y - zone.position.y);
+                            const halfWidth = zone.bounds.max.x - zone.bounds.min.x;
+                            const halfHeight = zone.bounds.max.y - zone.bounds.min.y;
+                            
+                            if (dx < halfWidth / 2 && dy < halfHeight / 2) {
+                                inAnyZone = true;
+                                currentZone = zone;
+                            }
+                        });
+                        
+                        if (inAnyZone && currentZone) {
+                            // Store original friction if not already stored
+                            if (!originalBodiesInZones.has(body.id)) {
+                                originalBodiesInZones.set(body.id, {
+                                    friction: body.friction,
+                                    frictionAir: body.frictionAir,
+                                    frictionStatic: body.frictionStatic
+                                });
+                            }
+                            
+                            // Apply zone friction properties
+                            const zoneProps = currentZone.frictionProperties;
+                            body.friction = zoneProps.friction;
+                            body.frictionAir = zoneProps.frictionAir;
+                            body.frictionStatic = zoneProps.frictionStatic;
+                            
+                        } else if (originalBodiesInZones.has(body.id)) {
+                            // Restore original friction properties when leaving zone
+                            const original = originalBodiesInZones.get(body.id);
+                            body.friction = original.friction;
+                            body.frictionAir = original.frictionAir;
+                            body.frictionStatic = original.frictionStatic;
+                            originalBodiesInZones.delete(body.id);
+                        }
+                    });
+                });
+                
+                console.log('[PHYSICS] Friction zones created:', frictionZones.length);
+            }
+            
+            // Add collision detection for water zones with buoyancy effects
+            if (waterZones.length > 0) {
+                const originalBodiesInWater = new Map();
+                
+                Matter.Events.on(engine, 'beforeUpdate', () => {
+                    const allBodies = Matter.Composite.allBodies(engine.world);
+                    const dynamicBodies = allBodies.filter(body => 
+                        !body.isStatic && !body.isSensor && 
+                        body.label !== 'water-zone' && body.label !== 'friction-zone'
+                    );
+                    
+                    dynamicBodies.forEach(body => {
+                        let inAnyWaterZone = false;
+                        let currentWaterZone = null;
+                        
+                        // Check if body is in any water zone
+                        waterZones.forEach(zone => {
+                            const dx = Math.abs(body.position.x - zone.position.x);
+                            const dy = Math.abs(body.position.y - zone.position.y);
+                            const halfWidth = (zone.bounds.max.x - zone.bounds.min.x) / 2;
+                            const halfHeight = (zone.bounds.max.y - zone.bounds.min.y) / 2;
+                            
+                            if (dx < halfWidth && dy < halfHeight) {
+                                inAnyWaterZone = true;
+                                currentWaterZone = zone;
+                            }
+                        });
+                        
+                        if (inAnyWaterZone && currentWaterZone) {
+                            // Store original properties if not already stored
+                            if (!originalBodiesInWater.has(body.id)) {
+                                originalBodiesInWater.set(body.id, {
+                                    frictionAir: body.frictionAir,
+                                    density: body.density,
+                                    restitution: body.restitution
+                                });
+                            }
+                            
+                            // Apply water effects
+                            const waterProps = currentWaterZone.waterProperties;
+                            
+                            // Increase air friction to simulate water resistance
+                            body.frictionAir = Math.min(body.frictionAir + waterProps.viscosity, 0.1);
+                            
+                            // Apply buoyancy force (upward force opposing gravity)
+                            const buoyancyForce = {
+                                x: 0,
+                                y: -waterProps.buoyancy * body.mass
+                            };
+                            
+                            // Apply the buoyancy force
+                            Matter.Body.applyForce(body, body.position, buoyancyForce);
+                            
+                            // Modify density for realistic floating effects
+                            if (body.density > waterProps.density) {
+                                // Object is denser than water, sinks but with buoyancy
+                                const densityRatio = waterProps.density / body.density;
+                                const modifiedGravity = {
+                                    x: 0,
+                                    y: engine.world.gravity.y * (1 - densityRatio * waterProps.buoyancy * 10)
+                                };
+                                
+                                // Apply modified gravity
+                                Matter.Body.applyForce(body, body.position, {
+                                    x: modifiedGravity.x * body.mass,
+                                    y: modifiedGravity.y * body.mass
+                                });
+                            } else {
+                                // Object is less dense than water, should float
+                                const floatForce = {
+                                    x: 0,
+                                    y: -waterProps.buoyancy * body.mass * 2
+                                };
+                                
+                                Matter.Body.applyForce(body, body.position, floatForce);
+                            }
+                            
+                        } else if (originalBodiesInWater.has(body.id)) {
+                            // Restore original properties when leaving water zone
+                            const original = originalBodiesInWater.get(body.id);
+                            body.frictionAir = original.frictionAir;
+                            body.density = original.density;
+                            body.restitution = original.restitution;
+                            originalBodiesInWater.delete(body.id);
+                        }
+                    });
+                });
+                
+                console.log('[PHYSICS] Water zones created:', waterZones.length);
+            }
+            
+            return { bodies, constraints, anchorMap, frictionZones, waterZones };
+        }
         }
         
         function connectBodiesToPathAnchors(allBodies, shapeData, anchorBodies, world, options = {}) {
@@ -1543,7 +1952,7 @@ export function generateUnlimitedCanvasFallbackHTML(shapes: TldrawShape[], exact
         const allShapes = ${JSON.stringify(shapes)};
         
         // Export shapes to physics format and create anchors
-        const { bodies: shapeData, constraints, anchorMap } = exportToMatter(allShapes);
+        const { bodies: shapeData, constraints, anchorMap, frictionZones, waterZones } = exportToMatter(allShapes);
         
         // Connect steerable objects to dotted path anchors
         const allBodies = Matter.Composite.allBodies(engine.world);

@@ -2,13 +2,15 @@
 
 import { useRef, useState } from "react"
 import { Tldraw, type TLComponents } from "tldraw"
-import { MetallicBallShapeUtil, DottedPathShapeUtil, PhysicsRectangleShapeUtil, PhysicsPolygonShapeUtil } from "@/lib/shapes"
-import { MaterialBrushTool, DottedPathTool } from "@/lib/tools"
+import { MetallicBallShapeUtil, DottedPathShapeUtil, PhysicsRectangleShapeUtil, PhysicsPolygonShapeUtil, FrictionZoneShapeUtil, WaterZoneShapeUtil } from "@/lib/shapes"
+import { MaterialBrushTool, DottedPathTool, FrictionBrushTool, WaterBrushTool } from "@/lib/tools"
+import { FrictionBrushSelector } from "@/components/ui/FrictionBrushSelector"
+import { WaterBrushSelector } from "@/components/ui/WaterBrushSelector"
 import "tldraw/tldraw.css"
 
 // Add custom shape utils and tools
-const customShapeUtils = [MetallicBallShapeUtil, DottedPathShapeUtil, PhysicsRectangleShapeUtil, PhysicsPolygonShapeUtil]
-const customTools = [MaterialBrushTool, DottedPathTool]
+const customShapeUtils = [MetallicBallShapeUtil, DottedPathShapeUtil, PhysicsRectangleShapeUtil, PhysicsPolygonShapeUtil, FrictionZoneShapeUtil, WaterZoneShapeUtil]
+const customTools = [MaterialBrushTool, DottedPathTool, FrictionBrushTool, WaterBrushTool]
 
 interface MakeRealCanvasProps {
   onEditorReady: (editor: any) => void
@@ -27,6 +29,14 @@ export function MakeRealCanvas({ onEditorReady }: MakeRealCanvasProps) {
   const editorRef = useRef<any>(null)
   const [selectedMaterial, setSelectedMaterial] = useState<string>("")
   const [selectedShape, setSelectedShape] = useState<string>("")
+  const [frictionLevel, setFrictionLevel] = useState<'light' | 'medium' | 'heavy'>('medium')
+  const [frictionBrushSize, setFrictionBrushSize] = useState<number>(30)
+  const [frictionBrushMode, setFrictionBrushMode] = useState<'paint-bodies' | 'create-zones'>('paint-bodies')
+  const [showFrictionControls, setShowFrictionControls] = useState<boolean>(false)
+  const [waterDepth, setWaterDepth] = useState<'shallow' | 'medium' | 'deep'>('medium')
+  const [waterBrushSize, setWaterBrushSize] = useState<number>(30)
+  const [waterBrushMode, setWaterBrushMode] = useState<'paint-bodies' | 'create-zones'>('paint-bodies')
+  const [showWaterControls, setShowWaterControls] = useState<boolean>(false)
 
   return (
     <div className="h-full w-full relative">
@@ -105,6 +115,149 @@ export function MakeRealCanvas({ onEditorReady }: MakeRealCanvasProps) {
           </span>
           Dotted Connector
         </button>
+
+        {/* Friction Brush Button */}
+        <button
+          onClick={() => {
+            if (editorRef.current) {
+              editorRef.current.setCurrentTool('friction-brush')
+              setShowFrictionControls(true)
+              setShowWaterControls(false) // Close water controls
+              console.log("Switched to Friction Brush tool")
+            }
+          }}
+          className={`tlui-button tlui-toolbar__button border border-gray-200 hover:bg-gray-100 shadow px-2 py-1 rounded flex items-center gap-1 text-xs font-medium ${
+            showFrictionControls ? 'bg-blue-100 border-blue-300' : 'bg-white'
+          }`}
+          title="Friction Brush Tool - Paint friction zones on objects"
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: 4 }}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="10" cy="10" r="6" fill="none" stroke="#B22222" strokeWidth="2" opacity="0.6"/>
+              <circle cx="10" cy="10" r="4" fill="none" stroke="#FFA500" strokeWidth="2" opacity="0.7"/>
+              <circle cx="10" cy="10" r="2" fill="none" stroke="#87CEEB" strokeWidth="2" opacity="0.8"/>
+              <path d="M10 4 L10 16 M4 10 L16 10" stroke="#666" strokeWidth="1" opacity="0.5"/>
+            </svg>
+          </span>
+          Friction Brush
+        </button>
+
+        {/* Water Brush Button */}
+        <button
+          onClick={() => {
+            if (editorRef.current) {
+              editorRef.current.setCurrentTool('water-brush')
+              setShowWaterControls(true)
+              setShowFrictionControls(false) // Close friction controls
+              console.log("Switched to Water Brush tool")
+            }
+          }}
+          className={`tlui-button tlui-toolbar__button border border-gray-200 hover:bg-gray-100 shadow px-2 py-1 rounded flex items-center gap-1 text-xs font-medium ${
+            showWaterControls ? 'bg-blue-100 border-blue-300' : 'bg-white'
+          }`}
+          title="Water Brush Tool - Create buoyancy zones and water effects"
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: 4 }}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M2 14 Q5 10 8 14 T14 14 T18 14" stroke="#2E5BBA" strokeWidth="2" fill="none"/>
+              <path d="M2 16 Q5 12 8 16 T14 16 T18 16" stroke="#4A90E2" strokeWidth="2" fill="none" opacity="0.7"/>
+              <circle cx="6" cy="8" r="1.5" fill="#87CEEB" opacity="0.6"/>
+              <circle cx="12" cy="6" r="1" fill="#87CEEB" opacity="0.5"/>
+              <circle cx="15" cy="9" r="0.8" fill="#87CEEB" opacity="0.4"/>
+            </svg>
+          </span>
+          Water Brush
+        </button>
+
+        {/* Friction Controls Dropdown */}
+        {showFrictionControls && (
+          <div className="absolute top-12 left-1/2 transform -translate-x-1/2 z-30">
+            <FrictionBrushSelector
+              selectedLevel={frictionLevel}
+              onLevelChange={(level) => {
+                setFrictionLevel(level)
+                if (editorRef.current) {
+                  const tool = editorRef.current.getCurrentTool()
+                  if (tool && tool.id === 'friction-brush' && typeof tool.setFrictionLevel === 'function') {
+                    tool.setFrictionLevel(level)
+                  }
+                }
+              }}
+              brushSize={frictionBrushSize}
+              onBrushSizeChange={(size) => {
+                setFrictionBrushSize(size)
+                if (editorRef.current) {
+                  const tool = editorRef.current.getCurrentTool()
+                  if (tool && tool.id === 'friction-brush' && typeof tool.setBrushSize === 'function') {
+                    tool.setBrushSize(size)
+                  }
+                }
+              }}
+              brushMode={frictionBrushMode}
+              onBrushModeChange={(mode) => {
+                setFrictionBrushMode(mode)
+                if (editorRef.current) {
+                  const tool = editorRef.current.getCurrentTool()
+                  if (tool && tool.id === 'friction-brush' && typeof tool.setBrushMode === 'function') {
+                    tool.setBrushMode(mode)
+                  }
+                }
+              }}
+            />
+            <button
+              onClick={() => setShowFrictionControls(false)}
+              className="absolute -top-2 -right-2 w-6 h-6 bg-white border border-gray-300 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+              title="Close friction controls"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {/* Water Controls Dropdown */}
+        {showWaterControls && (
+          <div className="absolute top-12 left-1/2 transform -translate-x-1/2 z-30">
+            <WaterBrushSelector
+              selectedDepth={waterDepth}
+              onDepthChange={(depth) => {
+                setWaterDepth(depth)
+                if (editorRef.current) {
+                  const tool = editorRef.current.getCurrentTool()
+                  if (tool && tool.id === 'water-brush' && typeof tool.setWaterDepth === 'function') {
+                    tool.setWaterDepth(depth)
+                  }
+                }
+              }}
+              brushSize={waterBrushSize}
+              onBrushSizeChange={(size) => {
+                setWaterBrushSize(size)
+                if (editorRef.current) {
+                  const tool = editorRef.current.getCurrentTool()
+                  if (tool && tool.id === 'water-brush' && typeof tool.setBrushSize === 'function') {
+                    tool.setBrushSize(size)
+                  }
+                }
+              }}
+              brushMode={waterBrushMode}
+              onBrushModeChange={(mode) => {
+                setWaterBrushMode(mode)
+                if (editorRef.current) {
+                  const tool = editorRef.current.getCurrentTool()
+                  if (tool && tool.id === 'water-brush' && typeof tool.setBrushMode === 'function') {
+                    tool.setBrushMode(mode)
+                  }
+                }
+              }}
+            />
+            <button
+              onClick={() => setShowWaterControls(false)}
+              className="absolute -top-2 -right-2 w-6 h-6 bg-white border border-gray-300 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+              title="Close water controls"
+            >
+              ×
+            </button>
+          </div>
+        )}
       </div>
 
       <Tldraw

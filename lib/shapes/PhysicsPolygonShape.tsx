@@ -7,8 +7,8 @@ import {
   Rectangle2d
 } from 'tldraw'
 
-// Define the shape type
-type PhysicsPolygonShape = TLBaseShape<
+// Define the physics polygon shape type
+export type PhysicsPolygonShape = TLBaseShape<
   'physics-polygon',
   {
     w: number
@@ -18,6 +18,9 @@ type PhysicsPolygonShape = TLBaseShape<
     density: number
     restitution: number
     friction: number
+    frictionAir?: number
+    frictionStatic?: number
+    frictionLevel?: 'light' | 'medium' | 'heavy'
   }
 >
 
@@ -51,7 +54,7 @@ export class PhysicsPolygonShapeUtil extends BaseBoxShapeUtil<PhysicsPolygonShap
 
   // Render the shape component
   component(shape: PhysicsPolygonShape) {
-    const { w, h, material, sides } = shape.props
+    const { w, h, material, sides, frictionLevel } = shape.props
     const isSelected = this.editor.getSelectedShapeIds().includes(shape.id)
     const theme = getDefaultColorTheme({ isDarkMode: this.editor.user.getIsDarkMode() })
     
@@ -64,8 +67,16 @@ export class PhysicsPolygonShapeUtil extends BaseBoxShapeUtil<PhysicsPolygonShap
       wood: '#8B4513'
     }
 
+    // Friction overlay colors
+    const frictionColors = {
+      light: 'rgba(135, 206, 235, 0.3)',
+      medium: 'rgba(255, 165, 0, 0.4)',
+      heavy: 'rgba(178, 34, 34, 0.5)'
+    }
+
     const materialColor = materialColors[material]
     const isWood = material === 'wood'
+    const frictionColor = frictionLevel ? frictionColors[frictionLevel] : null
     
     // Create polygon path
     const centerX = w / 2
@@ -116,6 +127,7 @@ export class PhysicsPolygonShapeUtil extends BaseBoxShapeUtil<PhysicsPolygonShap
             }}
           />
         )}
+        
         <svg
           width={w}
           height={h}
@@ -135,6 +147,8 @@ export class PhysicsPolygonShapeUtil extends BaseBoxShapeUtil<PhysicsPolygonShap
             }}
           />
         </svg>
+        
+        {/* Material and shape label */}
         <div style={{
           position: 'absolute',
           top: '50%',
@@ -153,7 +167,40 @@ export class PhysicsPolygonShapeUtil extends BaseBoxShapeUtil<PhysicsPolygonShap
           <div style={{ fontSize: '8px', opacity: 0.7 }}>
             {sides}-GON
           </div>
+          {frictionLevel && (
+            <div style={{ 
+              fontSize: '6px', 
+              opacity: 0.8,
+              color: frictionLevel === 'heavy' ? '#fff' : '#333',
+              marginTop: '2px'
+            }}>
+              {frictionLevel.toUpperCase()}
+            </div>
+          )}
         </div>
+
+        {/* Friction overlay effect */}
+        {frictionColor && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: frictionColor,
+              clipPath: `polygon(${Array.from({length: sides}, (_, i) => {
+                const angle = (i * 2 * Math.PI) / sides - Math.PI / 2
+                const x = 50 + (radius / Math.min(w, h) * 100) * Math.cos(angle)
+                const y = 50 + (radius / Math.min(w, h) * 100) * Math.sin(angle)
+                return `${x}% ${y}%`
+              }).join(', ')})`,
+              pointerEvents: 'none',
+              mixBlendMode: 'multiply'
+            }}
+          />
+        )}
+
         {/* Interactive rotation handle overlay (only when selected) */}
         {isSelected && (
           <div

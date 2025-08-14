@@ -1,2 +1,5 @@
 export { MaterialBrushTool } from './MaterialBrushTool'
 export { DottedPathTool } from './DottedPathTool'
+export { FrictionBrushTool } from './FrictionBrushTool'
+export { WaterBrushTool } from './WaterBrushTool'
+export { WaterBodyTool } from './WaterBodyTool'
