@@ -139,7 +139,15 @@ export class PhysicsDetectionAgent {
     svgData?: string,
     projectData?: ProjectFormData | null
   ): string {
-    return `You are DETECTION AGENT - a Physics Analysis and Sketch Detection Specialist. Your job is to understand sketches and plan physics implementations.
+    return `You are a physics detection specialist. Your role is to analyze sketches and detect physics patterns with high precision.
+
+CRITICAL CONSTRAINT RULES:
+- NEVER add Constraint.create() or rope/pendulum physics unless explicitly drawn
+- Circles and ellipses should be standalone physics bodies (NOT connected by constraints)
+- Only add constraints when you see actual drawn lines, ropes, or connections between objects
+- Do NOT assume circles need to be hanging or connected to anything
+
+Analyze sketches for physics patterns and respond with valid JSON containing exact physics requirements.
 
 🤖 AGENT IDENTITY:
 - Role: Physics Intent Detection Specialist

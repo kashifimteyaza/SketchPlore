@@ -147,6 +147,7 @@ export function analyzeTldrawShapes(shapes: TldrawShape[]): EnhancedAnalysisResu
     y: number
     width: number
     height: number
+    rotation?: number
     color: string
   }> = []
 
@@ -160,6 +161,19 @@ export function analyzeTldrawShapes(shapes: TldrawShape[]): EnhancedAnalysisResu
       color: shape.props?.color,
     })
 
+    // 🔺 TRIANGLE SHAPE ANALYSIS DEBUG
+    if (shape.type === 'geo' && (shape.props?.geo === 'triangle' || shape.props?.geo === 'diamond')) {
+      console.log(`🔺 TRIANGLE SHAPE ANALYSIS:`)
+      console.log(`  - Shape ID: ${shape.id}`)
+      console.log(`  - Geometry: ${shape.props.geo}`)
+      console.log(`  - Exact Size: ${shape.props.w}x${shape.props.h}px`)
+      console.log(`  - Position: (${shape.x}, ${shape.y})`)
+      console.log(`  - Rotation: ${shape.rotation} radians (${(shape.rotation * 180 / Math.PI).toFixed(2)}°)`)
+      console.log(`  - Fill: ${shape.props.fill}`)
+      console.log(`  - Color: ${shape.props.color}`)
+      console.log(`  - Full shape object:`, JSON.stringify(shape, null, 2))
+    }
+
     // Store exact dimensions for physics generation
     exactDimensions.push({
       id: shape.id,
@@ -168,6 +182,7 @@ export function analyzeTldrawShapes(shapes: TldrawShape[]): EnhancedAnalysisResu
       y: shape.y,
       width: shape.props?.w || (shape.type === "draw" ? 100 : 50),
       height: shape.props?.h || (shape.type === "draw" ? 100 : 50),
+      rotation: shape.rotation || 0, // Include rotation for triangles
       color: shape.props?.color || "#3498db",
     })
 

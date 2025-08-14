@@ -37,8 +37,8 @@ export async function POST(request: NextRequest) {
           max_tokens: maxTokens,
           temperature: requestType === "analysis" ? 0.3 : 0.5,
           system: requestType === "analysis" 
-            ? "You are a physics detection specialist. Analyze sketches and detect physics patterns. Always respond with valid JSON."
-            : "You are a highly skilled full-stack engineer and UI/UX architect. You generate clean, modular, and production-ready code for interactive designs based on sketches. Always respond only with valid JSON.",
+            ? "You are a physics detection specialist. Your role is to analyze sketches and detect physics patterns with high precision.\n\nCRITICAL CONSTRAINT RULES:\n- NEVER add Constraint.create() or rope/pendulum physics unless explicitly drawn\n- Circles and ellipses should be standalone physics bodies (NOT connected by constraints)\n- Only add constraints when you see actual drawn lines, ropes, or connections between objects\n- Do NOT assume circles need to be hanging or connected to anything\n\nAnalyze sketches for physics patterns and respond with valid JSON containing exact physics requirements."
+            : "You are a highly skilled full-stack engineer and UI/UX architect. You generate clean, modular, and production-ready code for interactive designs based on sketches.\n\nCRITICAL CONSTRAINT RULES:\n- NEVER add Constraint.create() or rope/pendulum physics unless explicitly drawn\n- Circles and ellipses should be standalone physics bodies (NOT connected by constraints)\n- Only add constraints when you see actual drawn lines, ropes, or connections between objects\n- Do NOT assume circles need to be hanging or connected to anything\n\nAlways respond only with valid JSON.",
           messages: [
             {
               role: "user",

@@ -393,24 +393,70 @@ function interpretShapeAsPhysics(shape: any, index: number): PhysicsGrammarEleme
     // TRIANGLES - FIX: TLDraw uses "diamond" not "triangle"!
     else if (props?.geo === "triangle" || props?.geo === "diamond") {
       console.log(`[GRAMMAR] ✅ Detected triangle/diamond - processing as triangle...`)
+      
+      // 🔺 TRIANGLE DEEP DEBUG - Extract all orientation data
       const w = props.w || 50
       const h = props.h || 50
       const centerX = x + w / 2
       const centerY = y + h / 2
-      const rotation = shape.rotation || 0
+      const rotation = shape.rotation || 0  // Critical: Extract rotation from Tldraw
       const size = Math.min(w, h)
       const color = props.color || "#2c3e50"
       
+      console.log(`🔺 TRIANGLE DEEP DEBUG:`)
+      console.log(`  - Original shape ID: ${shape.id}`)
+      console.log(`  - Position: (${x}, ${y})`)
+      console.log(`  - Dimensions: ${w}×${h}px`)
+      console.log(`  - Center: (${centerX}, ${centerY})`)
+      console.log(`  - Rotation: ${rotation} radians (${(rotation * 180 / Math.PI).toFixed(2)}°)`)
+      console.log(`  - Size category: ${size}`)
+      console.log(`  - Fill: ${props.fill}`)
+      console.log(`  - Full shape:`, JSON.stringify(shape, null, 2))
+      
+      // Calculate triangle vertices based on actual orientation
+      console.log(`🔺 TRIANGLE BOUNDS:`)
+      console.log(`  - Top-left: (${x}, ${y})`)
+      console.log(`  - Bottom-right: (${x + w}, ${y + h})`)
+      console.log(`  - Width: ${w}, Height: ${h}`)
+      
+      // Calculate triangle vertices for proper orientation
+      const halfWidth = w / 2
+      const halfHeight = h / 2
+      
+      // Default triangle vertices (pointing up)
+      let vertices = [
+        { x: centerX, y: centerY - halfHeight },           // Top point
+        { x: centerX - halfWidth, y: centerY + halfHeight }, // Bottom left  
+        { x: centerX + halfWidth, y: centerY + halfHeight }  // Bottom right
+      ]
+      
+      // Apply rotation if present
+      if (rotation !== 0) {
+        console.log(`🔺 TRIANGLE ROTATION: Applying ${rotation} radians rotation`)
+        const cos = Math.cos(rotation)
+        const sin = Math.sin(rotation)
+        
+        vertices = vertices.map(vertex => ({
+          x: centerX + (vertex.x - centerX) * cos - (vertex.y - centerY) * sin,
+          y: centerY + (vertex.x - centerX) * sin + (vertex.y - centerY) * cos
+        }))
+      }
+      
+      console.log(`🔺 TRIANGLE VERTICES:`, vertices)
+      
+      // Create vertices string for Matter.js
+      const verticesString = vertices.map(v => `{x: ${v.x.toFixed(2)}, y: ${v.y.toFixed(2)}}`).join(', ')
+      
       console.log(`[GRAMMAR] Triangle details: size=${size}, w=${w}, h=${h}, center=(${centerX}, ${centerY})`)
 
-      // SIZE-BASED BEHAVIOR
+      // SIZE-BASED BEHAVIOR with PROPER ORIENTATION
       if (size > 100) {
         console.log(`[GRAMMAR] Large triangle detected (size=${size})`)
-        // LARGE TRIANGLES = MOUNTAIN OBSTACLES
+        // LARGE TRIANGLES = MOUNTAIN OBSTACLES with proper orientation
         return {
           type: "mountain_obstacle",
           description: "Large triangle creates mountain/obstacle - objects bounce off dramatically",
-          matterJsCode: `Bodies.polygon(${centerX}, ${centerY}, 3, ${size / 2}, { 
+          matterJsCode: `Bodies.fromVertices(${centerX}, ${centerY}, [${verticesString}], { 
             isStatic: true,
             restitution: 1.5,
             friction: 0.2,
@@ -430,11 +476,11 @@ function interpretShapeAsPhysics(shape: any, index: number): PhysicsGrammarEleme
         }
       } else if (size < 30) {
         console.log(`[GRAMMAR] Small triangle detected (size=${size})`)
-        // SMALL TRIANGLES = PRECISION PIVOTS
+        // SMALL TRIANGLES = PRECISION PIVOTS with proper orientation
         return {
           type: "precision_fulcrum",
           description: "Small triangle creates precise pivot point for delicate balance",
-          matterJsCode: `Bodies.polygon(${centerX}, ${centerY}, 3, ${size / 2}, { 
+          matterJsCode: `Bodies.fromVertices(${centerX}, ${centerY}, [${verticesString}], { 
             isStatic: true,
             friction: 0.1,
             render: { 
@@ -454,11 +500,11 @@ function interpretShapeAsPhysics(shape: any, index: number): PhysicsGrammarEleme
       }
 
       console.log(`[GRAMMAR] Medium triangle detected (size=${size}) - using default static fulcrum`)
-      // Default behavior for medium-sized triangles is a static object
+      // Default behavior for medium-sized triangles is a static object with proper orientation
       return {
         type: "fulcrum",
         description: "Triangle interpreted as a static object or fulcrum",
-        matterJsCode: `Bodies.polygon(${centerX}, ${centerY}, 3, ${size / 2}, { 
+        matterJsCode: `Bodies.fromVertices(${centerX}, ${centerY}, [${verticesString}], { 
           isStatic: true,
           render: { 
             fillStyle: '${color}',
@@ -656,26 +702,27 @@ Constraint.create({
     })
   })
 
-  // Find potential pendulum setups
+  // Find potential pendulum setups - DISABLED to prevent phantom constraints
+  // Only enable pendulum detection when explicitly drawn connections exist
   const circles = shapes.filter((s) => s.type === "geo" && s.props?.geo === "ellipse")
 
   circles.forEach((circle) => {
     const circleCenterX = circle.x + (circle.props.w || 40) / 2
     const circleCenterY = circle.y + (circle.props.h || 40) / 2
 
-    const hasAnchorAbove = shapes.some((shape) => {
-      if (shape === circle) return false
-      const shapeX = shape.x + (shape.props?.w || 0) / 2
-      const shapeY = shape.y + (shape.props?.h || 0) / 2
-      const distance = Math.sqrt(Math.pow(circleCenterX - shapeX, 2) + Math.pow(circleCenterY - shapeY, 2))
-      return distance > 100 && distance < 300 && shapeY < circleCenterY
+    // DISABLED: Auto-pendulum detection causes phantom constraints
+    // Check for explicit drawn lines/connections before adding constraints
+    const hasExplicitConnection = shapes.some((shape) => {
+      // Only create pendulum if there's an actual drawn line (type: "draw" or "line")
+      return (shape.type === "draw" || shape.type === "line") && 
+             shape.props?.text?.toLowerCase().includes("rope")
     })
 
-    if (hasAnchorAbove) {
-      console.log("[GRAMMAR] Detected pendulum configuration!")
+    if (hasExplicitConnection) {
+      console.log("[GRAMMAR] Detected EXPLICIT pendulum configuration with drawn connection!")
       elements.push({
         type: "pendulum_system",
-        description: "Circle with anchor point above - pendulum mechanism with hanging rope",
+        description: "Circle with explicitly drawn rope/connection - pendulum mechanism",
         matterJsCode: `
 // Pendulum constraint (hanging rope physics)
 Constraint.create({
