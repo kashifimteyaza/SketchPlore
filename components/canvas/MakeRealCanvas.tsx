@@ -1,13 +1,13 @@
 "use client"
 
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { Tldraw, type TLComponents } from "tldraw"
-import { MetallicBallShapeUtil, DottedPathShapeUtil } from "@/lib/shapes"
+import { MetallicBallShapeUtil, DottedPathShapeUtil, PhysicsRectangleShapeUtil, PhysicsPolygonShapeUtil } from "@/lib/shapes"
 import { MaterialBrushTool, DottedPathTool } from "@/lib/tools"
 import "tldraw/tldraw.css"
 
 // Add custom shape utils and tools
-const customShapeUtils = [MetallicBallShapeUtil, DottedPathShapeUtil]
+const customShapeUtils = [MetallicBallShapeUtil, DottedPathShapeUtil, PhysicsRectangleShapeUtil, PhysicsPolygonShapeUtil]
 const customTools = [MaterialBrushTool, DottedPathTool]
 
 interface MakeRealCanvasProps {
@@ -25,58 +25,67 @@ const components: TLComponents = {}
  */
 export function MakeRealCanvas({ onEditorReady }: MakeRealCanvasProps) {
   const editorRef = useRef<any>(null)
+  const [selectedMaterial, setSelectedMaterial] = useState<string>("")
+  const [selectedShape, setSelectedShape] = useState<string>("")
 
   return (
     <div className="h-full w-full relative">
       {/* Custom Toolbar Buttons */}
       <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
         {/* Material Brush Button */}
-        <button
-          onClick={() => {
-            if (editorRef.current) {
-              editorRef.current.setCurrentTool('material-brush')
-              console.log("Switched to Material Brush tool")
-            }
-          }}
-          className="tlui-button tlui-button__menu tlui-toolbar__button bg-white border border-gray-200 hover:bg-gray-100 shadow px-2 py-1 rounded flex items-center gap-1 text-xs font-medium"
-          title="Material Brush Tool - Click to place metallic balls"
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', marginRight: 4 }}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <ellipse cx="7" cy="15" rx="5" ry="3" fill="url(#metalGradient)" stroke="#888" strokeWidth="1.2" />
-              <rect x="12" y="3" width="3.5" height="10" rx="1.5" fill="#C0C0C0" stroke="#888" strokeWidth="1.1" />
-              <rect x="13.2" y="1.5" width="1.1" height="3.5" rx="0.5" fill="#B87333" stroke="#888" strokeWidth="0.7" />
-              <ellipse cx="7" cy="15" rx="3.5" ry="2.1" fill="#fff" fillOpacity="0.25" />
-              <defs>
-                <radialGradient id="metalGradient" cx="0.5" cy="0.3" r="1" fx="0.3" fy="0.2">
-                  <stop offset="0%" stopColor="#fff" stopOpacity="0.9" />
-                  <stop offset="60%" stopColor="#C0C0C0" stopOpacity="0.9" />
-                  <stop offset="100%" stopColor="#888" stopOpacity="0.8" />
-                </radialGradient>
-              </defs>
-            </svg>
-          </span>
-          Material Brush
-        </button>
-        {/* Material Dropdown */}
+        {/* Material Selection Dropdown */}
         <select
-          className="tlui-button tlui-toolbar__button border border-gray-200 rounded px-1 py-0.5 text-xs bg-white"
-          style={{ minWidth: 70 }}
+          className="tlui-button tlui-toolbar__button border border-gray-200 rounded px-2 py-1 text-xs bg-white font-medium"
+          style={{ minWidth: 100 }}
+          value={selectedMaterial}
           onChange={e => {
-            if (editorRef.current) {
+            const material = e.target.value
+            setSelectedMaterial(material)
+            setSelectedShape("") // Reset shape selection when material changes
+            if (editorRef.current && material) {
+              editorRef.current.setCurrentTool('material-brush')
               const tool = editorRef.current.getCurrentTool()
               if (tool && tool.id === 'material-brush' && typeof tool.setMaterial === 'function') {
-                tool.setMaterial(e.target.value)
-                console.log('Material changed to', e.target.value)
+                tool.setMaterial(material)
+                console.log('Material changed to', material)
               }
             }
           }}
+          title="Select material type"
         >
+          <option value="">Material Brush</option>
           <option value="steel">Steel</option>
           <option value="aluminum">Aluminum</option>
           <option value="copper">Copper</option>
           <option value="iron">Iron</option>
+          <option value="wood">Wood</option>
         </select>
+
+        {/* Shape Selection Dropdown - Only show when material is selected */}
+        {selectedMaterial && (
+          <select
+            className="tlui-button tlui-toolbar__button border border-gray-200 rounded px-2 py-1 text-xs bg-white font-medium"
+            style={{ minWidth: 90 }}
+            value={selectedShape}
+            onChange={e => {
+              const shape = e.target.value
+              setSelectedShape(shape)
+              if (editorRef.current && shape) {
+                const tool = editorRef.current.getCurrentTool()
+                if (tool && tool.id === 'material-brush' && typeof tool.setShapeType === 'function') {
+                  tool.setShapeType(shape)
+                  console.log('Shape type changed to', shape)
+                }
+              }
+            }}
+            title="Select shape type"
+          >
+            <option value="">Select Shape</option>
+            <option value="circle">Circle</option>
+            <option value="rectangle">Rectangle</option>
+            <option value="polygon">Polygon</option>
+          </select>
+        )}
         {/* Dotted Connector Button */}
         <button
           onClick={() => {

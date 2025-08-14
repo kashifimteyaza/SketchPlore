@@ -1,0 +1,226 @@
+import {
+  BaseBoxShapeUtil,
+  TLBaseShape,
+  type RecordProps,
+  HTMLContainer,
+  getDefaultColorTheme,
+  Rectangle2d,
+  TLResizeInfo
+} from 'tldraw'
+
+// Define the shape type
+type PhysicsRectangleShape = TLBaseShape<
+  'physics-rectangle',
+  {
+    w: number
+    h: number
+    material: 'steel' | 'aluminum' | 'copper' | 'iron' | 'wood'
+    density: number
+    restitution: number
+    friction: number
+  }
+>
+
+export class PhysicsRectangleShapeUtil extends BaseBoxShapeUtil<PhysicsRectangleShape> {
+  static override type = 'physics-rectangle' as const
+
+  // Enable resize capability
+  override canResize = () => true
+
+  // Default properties for new shapes
+  getDefaultProps(): PhysicsRectangleShape['props'] {
+    return {
+      w: 40,
+      h: 40,
+      material: 'steel',
+      density: 7.8,
+      restitution: 0.3,
+      friction: 0.8
+    }
+  }
+
+  // Get the geometry bounds
+  getGeometry(shape: PhysicsRectangleShape) {
+    return new Rectangle2d({
+      width: shape.props.w,
+      height: shape.props.h,
+      isFilled: true,
+    })
+  }
+
+  // Render the shape component
+  component(shape: PhysicsRectangleShape) {
+    const { w, h, material } = shape.props
+    const theme = getDefaultColorTheme({ isDarkMode: this.editor.user.getIsDarkMode() })
+  const isSelected = this.editor.getSelectedShapeIds().includes(shape.id)
+    
+    // Material colors
+    const materialColors = {
+      steel: '#C0C0C0',
+      aluminum: '#A8A8A8', 
+      copper: '#B87333',
+      iron: '#646464',
+      wood: '#8B4513'
+    }
+
+    const materialColor = materialColors[material]
+    const isWood = material === 'wood'
+    
+    const getBackgroundStyle = () => {
+      if (isWood) {
+        // Wood texture - matte brown with wood grain pattern
+        return {
+          background: `
+            linear-gradient(90deg, #8B4513 1px, transparent 1px),
+            linear-gradient(0deg, #654321 1px, transparent 1px),
+            linear-gradient(45deg, rgba(139,69,19,0.3) 25%, transparent 25%),
+            linear-gradient(-45deg, rgba(139,69,19,0.3) 25%, transparent 25%),
+            #A0522D
+          `,
+          backgroundSize: '8px 8px, 8px 8px, 4px 4px, 4px 4px, 100% 100%'
+        }
+      } else {
+        return {
+          backgroundColor: materialColor
+        }
+      }
+    }
+    
+    return (
+      <HTMLContainer
+        style={{
+          width: w,
+          height: h,
+          ...getBackgroundStyle(),
+          border: `2px solid ${isWood ? '#654321' : '#333'}`,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '12px',
+          fontWeight: 'bold',
+          color: isWood ? '#2F1B14' : '#fff',
+          textShadow: isWood ? '1px 1px 2px rgba(255,255,255,0.3)' : '1px 1px 2px rgba(0,0,0,0.8)',
+          boxShadow: isWood ? 
+            'inset 0 1px 3px rgba(0,0,0,0.2), inset 0 -1px 3px rgba(0,0,0,0.1)' : 
+            'inset 0 1px 3px rgba(255,255,255,0.3), inset 0 -1px 3px rgba(0,0,0,0.3)',
+          position: 'relative'
+        }}
+      >
+        <div style={{ textAlign: 'center', lineHeight: '1.2' }}>
+          <div style={{ fontSize: '10px', opacity: 0.9 }}>
+            {material.toUpperCase()}
+          </div>
+          <div style={{ fontSize: '8px', opacity: 0.7 }}>
+            RECT
+          </div>
+        </div>
+
+        {/* Interactive rotation handle overlay (only when selected) */}
+        {isSelected && (
+          <div
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: -30,
+              transform: 'translateX(-50%)',
+              width: 16,
+              height: 16,
+              borderRadius: 999,
+              background: '#fff',
+              border: '2px solid var(--color-selected)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
+              cursor: 'grab',
+              zIndex: 1,
+            }}
+            onPointerDown={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              const onMove = () => {
+                const bounds = this.editor.getShapePageBounds(shape.id)
+                if (!bounds) return
+                const center = bounds.center
+                const pt = this.editor.inputs.currentPagePoint
+                const angle = Math.atan2(pt.y - center.y, pt.x - center.x)
+                this.editor.updateShape({ id: shape.id, type: 'physics-rectangle', rotation: angle } as any)
+              }
+              const onUp = () => {
+                window.removeEventListener('pointermove', onMove)
+                window.removeEventListener('pointerup', onUp)
+              }
+              window.addEventListener('pointermove', onMove)
+              window.addEventListener('pointerup', onUp)
+            }}
+            title="Rotate"
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3 7A3 3 0 1 0 7 3" stroke="var(--color-selected)" strokeWidth="1"/>
+              <path d="M6 2 L7 3 L6 4" stroke="var(--color-selected)" strokeWidth="1"/>
+            </svg>
+          </div>
+        )}
+      </HTMLContainer>
+    )
+  }
+
+  // Render indicator (selection outline) with rotation handle
+  indicator(shape: PhysicsRectangleShape) {
+    const { w, h } = shape.props
+    const rotationHandleDistance = 30 // Distance above the shape
+    const rotationHandleSize = 8 // Size of the rotation handle circle
+    
+    return (
+      <g>
+        {/* Selection outline */}
+        <rect
+          width={w}
+          height={h}
+          fill="none"
+          stroke="var(--color-selected)"
+          strokeWidth="2"
+          strokeDasharray="4 2"
+        />
+        
+        {/* Rotation handle line */}
+        <line
+          x1={w / 2}
+          y1={0}
+          x2={w / 2}
+          y2={-rotationHandleDistance}
+          stroke="var(--color-selected)"
+          strokeWidth="1"
+        />
+        
+        {/* Rotation handle circle */}
+        <circle
+          cx={w / 2}
+          cy={-rotationHandleDistance}
+          r={rotationHandleSize}
+          fill="white"
+          stroke="var(--color-selected)"
+          strokeWidth="2"
+          style={{ cursor: 'grab' }}
+        />
+        
+        {/* Small rotation icon inside the circle */}
+        <g transform={`translate(${w / 2}, ${-rotationHandleDistance})`}>
+          <path
+            d="M -3 -2 A 3 3 0 1 1 3 -2"
+            fill="none"
+            stroke="var(--color-selected)"
+            strokeWidth="1"
+          />
+          <path
+            d="M 2 -3 L 3 -2 L 2 -1"
+            fill="none"
+            stroke="var(--color-selected)"
+            strokeWidth="1"
+          />
+        </g>
+      </g>
+    )
+  }
+}

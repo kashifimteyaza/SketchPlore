@@ -273,7 +273,8 @@ function interpretShapeAsPhysics(shape: any, index: number): PhysicsGrammarEleme
       steel: '#C0C0C0',
       aluminum: '#A8A8A8',
       copper: '#B87333',
-      iron: '#646464'
+      iron: '#646464',
+      wood: '#8B4513'
     }
     
     const materialColor = materialColors[props.material] || '#C0C0C0'
@@ -297,6 +298,98 @@ function interpretShapeAsPhysics(shape: any, index: number): PhysicsGrammarEleme
         restitution: props.restitution,
         friction: props.friction,
         isMetallicBall: true,
+        radius: radius,
+        realWorldDensity: `${props.density} g/cm³`,
+        physicsType: 'realistic_metal'
+      },
+      confidence: 98
+    }
+  }
+
+  // Handle custom physics rectangle shapes
+  if (type === "physics-rectangle") {
+    console.log(`[GRAMMAR] ✅ Detected custom physics rectangle - ${props.material}`)
+    
+    const centerX = x + (props.w || 40) / 2
+    const centerY = y + (props.h || 40) / 2
+    
+    const materialColors: { [key: string]: string } = {
+      steel: '#C0C0C0',
+      aluminum: '#A8A8A8',
+      copper: '#B87333',
+      iron: '#646464',
+      wood: '#8B4513'
+    }
+    
+    const materialColor = materialColors[props.material] || '#C0C0C0'
+    
+    return {
+      type: "physics_rectangle",
+      description: `${props.material} rectangle with realistic material properties (density: ${props.density} g/cm³, friction: ${props.friction}, bounce: ${props.restitution})`,
+      matterJsCode: `Bodies.rectangle(${centerX}, ${centerY}, ${props.w || 40}, ${props.h || 40}, {
+        density: ${props.density / 1000}, // Scale for Matter.js (convert g/cm³ to Matter.js units)
+        restitution: ${props.restitution},
+        friction: ${props.friction},
+        render: {
+          fillStyle: '${materialColor}',
+          strokeStyle: '${materialColor}aa',
+          lineWidth: 2
+        }
+      })`,
+      properties: {
+        material: props.material,
+        density: props.density,
+        restitution: props.restitution,
+        friction: props.friction,
+        isPhysicsRectangle: true,
+        width: props.w || 40,
+        height: props.h || 40,
+        realWorldDensity: `${props.density} g/cm³`,
+        physicsType: 'realistic_metal'
+      },
+      confidence: 98
+    }
+  }
+
+  // Handle custom physics polygon shapes
+  if (type === "physics-polygon") {
+    console.log(`[GRAMMAR] ✅ Detected custom physics polygon - ${props.material} (${props.sides} sides)`)
+    
+    const centerX = x + (props.w || 40) / 2
+    const centerY = y + (props.h || 40) / 2
+    const radius = Math.min(props.w || 40, props.h || 40) / 2
+    const sides = props.sides || 6
+    
+    const materialColors: { [key: string]: string } = {
+      steel: '#C0C0C0',
+      aluminum: '#A8A8A8',
+      copper: '#B87333',
+      iron: '#646464',
+      wood: '#8B4513'
+    }
+    
+    const materialColor = materialColors[props.material] || '#C0C0C0'
+    
+    return {
+      type: "physics_polygon",
+      description: `${props.material} ${sides}-sided polygon with realistic material properties (density: ${props.density} g/cm³, friction: ${props.friction}, bounce: ${props.restitution})`,
+      matterJsCode: `Bodies.polygon(${centerX}, ${centerY}, ${sides}, ${radius}, {
+        density: ${props.density / 1000}, // Scale for Matter.js (convert g/cm³ to Matter.js units)
+        restitution: ${props.restitution},
+        friction: ${props.friction},
+        render: {
+          fillStyle: '${materialColor}',
+          strokeStyle: '${materialColor}aa',
+          lineWidth: 2
+        }
+      })`,
+      properties: {
+        material: props.material,
+        density: props.density,
+        restitution: props.restitution,
+        friction: props.friction,
+        isPhysicsPolygon: true,
+        sides: sides,
         radius: radius,
         realWorldDensity: `${props.density} g/cm³`,
         physicsType: 'realistic_metal'

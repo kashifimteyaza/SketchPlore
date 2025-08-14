@@ -834,11 +834,90 @@ export function generateUnlimitedCanvasFallbackHTML(
         const x = shape.x + bounds.padding
         const y = shape.y + bounds.padding
         
+        // Handle physics shape types
+        if (shape.type === "physics-rectangle") {
+          const material = shape.props?.material || shape.material || 'steel'
+          const density = shape.props?.density || shape.density || 7.8
+          const restitution = shape.props?.restitution || shape.restitution || 0.3
+          const friction = shape.props?.friction || shape.friction || 0.8
+          const materialColors: Record<string, string> = {
+            steel: '#C0C0C0',
+            aluminum: '#A8A8A8',
+            copper: '#B87333',
+            iron: '#646464',
+            wood: '#8B4513'
+          }
+          const color = materialColors[material] || materialColors.steel
+          return `Bodies.rectangle(${x + shape.width / 2}, ${y + shape.height / 2}, ${shape.width}, ${shape.height}, {
+        density: ${density * 0.001}, // Scale for Matter.js (convert g/cm³ to Matter.js units)
+        restitution: ${restitution},
+        friction: ${friction},
+        render: {
+          fillStyle: '${color}',
+          strokeStyle: '${color}aa',
+          lineWidth: 2
+        }
+      })`
+        }
+        
+        if (shape.type === "physics-polygon") {
+          const material = shape.props?.material || shape.material || 'steel'
+          const density = shape.props?.density || shape.density || 7.8
+          const restitution = shape.props?.restitution || shape.restitution || 0.3
+          const friction = shape.props?.friction || shape.friction || 0.8
+          const sides = shape.props?.sides || shape.sides || 6
+          const materialColors: Record<string, string> = {
+            steel: '#C0C0C0',
+            aluminum: '#A8A8A8',
+            copper: '#B87333',
+            iron: '#646464',
+            wood: '#8B4513'
+          }
+          const color = materialColors[material] || materialColors.steel
+          return `Bodies.polygon(${x + shape.width / 2}, ${y + shape.height / 2}, ${sides}, ${Math.min(shape.width, shape.height) / 2}, {
+        density: ${density * 0.001}, // Scale for Matter.js (convert g/cm³ to Matter.js units)
+        restitution: ${restitution},
+        friction: ${friction},
+        render: {
+          fillStyle: '${color}',
+          strokeStyle: '${color}aa',
+          lineWidth: 2
+        }
+      })`
+        }
+        
+        if (shape.type === "metallic-ball") {
+          const material = shape.props?.material || shape.material || 'steel'
+          const density = shape.props?.density || shape.density || 7.8
+          const restitution = shape.props?.restitution || shape.restitution || 0.3
+          const friction = shape.props?.friction || shape.friction || 0.8
+          const materialColors: Record<string, string> = {
+            steel: '#C0C0C0',
+            aluminum: '#A8A8A8',
+            copper: '#B87333',
+            iron: '#646464',
+            wood: '#8B4513'
+          }
+          const color = materialColors[material] || materialColors.steel
+          return `Bodies.circle(${x + shape.width / 2}, ${y + shape.height / 2}, ${Math.min(shape.width, shape.height) / 2}, {
+        density: ${density * 0.001}, // Scale for Matter.js (convert g/cm³ to Matter.js units)
+        restitution: ${restitution},
+        friction: ${friction},
+        render: {
+          fillStyle: '${color}',
+          strokeStyle: '${color}aa',
+          lineWidth: 2
+        }
+      })`
+        }
+        
         if (shape.type === "geo") {
           return `Bodies.rectangle(${x + shape.width / 2}, ${y + shape.height / 2}, ${shape.width}, ${shape.height}, {
             render: { fillStyle: '${shape.color}' }
           })`
         }
+        
+        // Default fallback for unknown shape types
         return `Bodies.circle(${x + shape.width / 2}, ${y + shape.height / 2}, ${Math.min(shape.width, shape.height) / 2}, {
           render: { fillStyle: '${shape.color}' }
         })`
