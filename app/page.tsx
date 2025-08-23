@@ -72,16 +72,13 @@ export default function SketchToAnimationPlatform() {
    */
   useEffect(() => {
     const hasCompletedSetup = localStorage.getItem("sketch-platform-setup-completed")
-    if (!hasCompletedSetup) {
-      setShowInitialForm(true)
-    } else {
-      const savedProjectData = localStorage.getItem("sketch-platform-project-data")
-      if (savedProjectData) {
-        try {
-          setProjectData(JSON.parse(savedProjectData))
-        } catch (error) {
-          console.warn("Failed to load saved project data:", error)
-        }
+    // Removed automatic popup - only load existing data
+    const savedProjectData = localStorage.getItem("sketch-platform-project-data")
+    if (savedProjectData) {
+      try {
+        setProjectData(JSON.parse(savedProjectData))
+      } catch (error) {
+        console.warn("Failed to load saved project data:", error)
       }
     }
 
