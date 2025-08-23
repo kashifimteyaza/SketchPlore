@@ -160,57 +160,6 @@ export default function SketchToAnimationPlatform() {
   }, [])
 
   /**
-   * Quick test function to check all grammar patterns
-   */
-  const quickGrammarTest = useCallback(() => {
-    if (!editorInstance) {
-      console.log("❌ Editor not ready")
-      return
-    }
-
-    console.log("\n🧪 QUICK GRAMMAR TEST")
-    console.log("=====================")
-    
-    const allShapes = editorInstance.getCurrentPageShapes()
-    console.log(`📊 Testing ${allShapes.length} shapes on canvas...`)
-    
-    if (allShapes.length === 0) {
-      console.log("⚠️  No shapes to test! Draw some shapes first.")
-      return
-    }
-
-    // First, let's see what TLDraw actually gives us
-    console.log("\n🔍 RAW TLDRAW SHAPE DATA:")
-    allShapes.forEach((shape: any, i: number) => {
-      console.log(`\nShape ${i}:`)
-      console.log(`  type: "${shape.type}"`)
-      console.log(`  props.geo: "${shape.props?.geo}"`)
-      console.log(`  Full props:`, shape.props)
-      console.log(`  Available properties:`, Object.keys(shape.props || {}))
-    })
-
-    // Test grammar recognition
-    try {
-      const { recognizePhysicsGrammar } = require('../utils/physics/grammarRecognition')
-      const results = recognizePhysicsGrammar(allShapes)
-      
-      console.log(`\n✅ Found ${results.length} physics elements:`)
-      results.forEach((elem: any, i: number) => {
-        console.log(`${i + 1}. ${elem.type} (${elem.confidence}% confidence)`)
-        console.log(`   → ${elem.description}`)
-      })
-      
-      if (results.length === 0) {
-        console.log("❌ No physics patterns detected. Try drawing triangles, circles, rectangles, or lines.")
-      }
-    } catch (error) {
-      console.error("❌ Grammar test failed:", error)
-    }
-  }, [editorInstance])
-
-
-
-  /**
    * Handle re-animate button click - generates physics with exact dimensions and enhanced AI
    */
   const handleReAnimateClick = useCallback(async () => {
@@ -411,11 +360,6 @@ export default function SketchToAnimationPlatform() {
             <Button onClick={handleClearCanvas} variant="outline" size="sm">
               <RotateCcw className="w-4 h-4 mr-2" />
               Clear Canvas
-            </Button>
-
-            {/* Quick Grammar Test button */}
-            <Button onClick={quickGrammarTest} variant="outline" size="sm" className="text-blue-600">
-              🧪 Test Grammar
             </Button>
           </div>
         </div>

@@ -1,66 +1,74 @@
 # SketchPlore
 
 ## Overview
-An AI-powered interactive design tool that converts hand-drawn sketches into interactive physics. It supports iterative design, project context, and provides a live, resizable code preview.
+SketchPlore is a comprehensive AI-powered physics simulation platform that converts hand-drawn sketches into interactive Matter.js physics simulations. It features an advanced dual-agent AI system, multiple physics tools, environmental effects, and supports both Anthropic Claude and OpenAI for AI generation.
+
+**Key Capabilities:**
+- Multi-tool physics environment with friction, water, and material systems
+- Advanced dual-agent AI architecture for physics detection and code generation
+- Real-time physics simulation with Matter.js integration
+- Iterative design workflows with non-destructive versioning
+- Professional deployment and export capabilities
 
 ## Project Structure
 ```
 /
 ├── app/
+│   ├── api/
+│   │   └── generate-design/
+│   │       └── route.ts        # Main AI API endpoint (Claude + OpenAI)
 │   ├── layout.tsx              # Root layout with theme provider
 │   ├── page.tsx                # Main application page
 │   └── globals.css             # Global styles and Tailwind config
 ├── components/
-│   ├── ui/                     # Shadcn/ui components
-│   ├── canvas/                 # Canvas-related components (e.g., MakeRealCanvas)
-│   ├── forms/                  # Form components (e.g., InitialProjectForm)
-│   ├── modals/                 # Modal components (e.g., FollowUpModal)
-│   ├── panels/                 # UI panels (e.g., ResizableCodePanel)
+│   ├── ui/                     # Shadcn/ui components + Physics selectors
+│   │   ├── FrictionBrushSelector.tsx    # Friction tool controls
+│   │   ├── WaterBrushSelector.tsx       # Water tool controls
+│   │   ├── MaterialSelector.tsx         # Material selection UI
+│   │   ├── PhysicsShapeSelector.tsx     # Shape type selection
+│   │   └── ApiKeyManager.tsx            # API key management
+│   ├── canvas/                 # Canvas-related components
+│   │   ├── MakeRealCanvas.tsx           # Main canvas with all physics tools
+│   │   ├── TldrawCanvasWithPhysicsShapes.tsx  # Enhanced physics integration
+│   │   └── PhysicsPreview.tsx           # Live physics preview
+│   ├── forms/                  # Form components
+│   ├── modals/                 # Modal components
+│   ├── panels/                 # UI panels (ResizableCodePanel)
 │   └── theme-provider.tsx      # Theme context provider
 ├── lib/
-│   ├── shapes/                 # Custom Tldraw shape utilities
-│   │   ├── MetallicBallShape.ts # Physics ball shape with material properties
-│   │   ├── DottedPathShape.ts  # Constraint path shape for physics connections
-│   │   └── index.ts            # Shape exports
-│   ├── tools/                  # Custom Tldraw drawing tools
-│   │   ├── MaterialBrushTool.ts # Tool for placing physics balls with materials
-│   │   ├── DottedPathTool.ts   # Tool for drawing constraint paths
-│   │   └── index.ts            # Tool exports
-│   ├── utils.ts               # General utility functions
-│   └── deploy.ts              # Deployment utilities (e.g., Vercel)
+│   ├── shapes/                 # Extended physics shape system
+│   │   ├── MetallicBallShape.tsx        # Enhanced metallic physics balls
+│   │   ├── PhysicsRectangleShape.tsx    # Rectangular physics bodies
+│   │   ├── PhysicsPolygonShape.tsx      # Multi-sided physics shapes  
+│   │   ├── FrictionZoneShape.tsx        # Environmental friction areas
+│   │   ├── WaterZoneShape.tsx           # Buoyancy and water effects
+│   │   ├── WaterBodyShape.tsx           # Additional water physics
+│   │   ├── DottedPathShape.ts           # Constraint connectors
+│   │   └── index.ts                     # Shape exports
+│   ├── tools/                  # Comprehensive physics toolkit
+│   │   ├── MaterialBrushTool.ts         # Enhanced multi-shape material brush
+│   │   ├── FrictionBrushTool.ts         # Friction painting and zones
+│   │   ├── WaterBrushTool.ts            # Water depth and effects tool
+│   │   ├── WaterBodyTool.ts             # Additional water manipulation
+│   │   ├── DottedPathTool.ts            # Constraint drawing tool
+│   │   └── index.ts                     # Tool exports
+│   ├── export/
+│   │   └── exportToMatter.ts            # Advanced Matter.js export system
+│   ├── utils.ts                         # General utility functions
+│   └── deploy.ts                        # Deployment utilities (Vercel)
 ├── types/
-│   ├── project.ts             # Type definitions for project data and iterations
-│   └── shapes.ts              # Type definitions for animated shapes
+│   ├── project.ts                       # Project data and iterations
+│   └── shapes.ts                        # Physics shape definitions
 ├── utils/
-│   ├── ai/                    # AI processing utilities (e.g., makeReal.ts)
-│   ├── physics/               # Physics simulation utilities
-│   └── animation/             # Animation generation logic (if separated)
-└── package.json               # Dependencies and scripts
+│   ├── ai/                              # Advanced AI processing
+│   │   ├── agentSystem.ts               # Dual Agent System (Detection + Code)
+│   │   ├── aiSystemSelector.ts          # AI system coordinator
+│   │   ├── makeReal.ts                  # Core generation utilities
+│   │   └── utilities.ts                 # AI helper functions
+│   ├── physics/                         # Physics simulation utilities
+│   └── debug/                           # Debug and testing utilities
+└── package.json                         # Dependencies and scripts
 ```
-\`\`\`
-/
-├── app/
-│   ├── layout.tsx              # Root layout with theme provider
-│   ├── page.tsx                # Main application page
-│   └── globals.css             # Global styles and Tailwind config
-├── components/
-│   ├── ui/                     # Shadcn/ui components
-│   ├── canvas/                 # Canvas-related components (e.g., MakeRealCanvas)
-│   ├── forms/                  # Form components (e.g., InitialProjectForm)
-│   ├── modals/                 # Modal components (e.g., FollowUpModal)
-│   └── panels/                 # UI panels (e.g., ResizableCodePanel)
-│   └── theme-provider.tsx      # Theme context provider
-├── lib/
-│   ├── utils.ts               # General utility functions
-│   └── deploy.ts              # Deployment utilities (e.g., Vercel)
-├── types/
-│   ├── project.ts             # Type definitions for project data and iterations
-│   └── shapes.ts              # Type definitions for animated shapes
-├── utils/
-│   ├── ai/                    # AI processing utilities (e.g., makeReal.ts)
-│   └── animation/             # Animation generation logic (if separated)
-└── package.json               # Dependencies and scripts
-\`\`\`
 
 ## Key Features
 
@@ -88,28 +96,60 @@ An AI-powered interactive design tool that converts hand-drawn sketches into int
 - **Tabbed Interface**: Each new design is added as a new tab in the preview/code panel (e.g., "Design #1", "Design #2").
 - **Version Comparison**: Users can easily switch between tabs to compare different design iterations and their corresponding code.
 
-### 5. Physics-Based Drawing Tools
-- **Material Brush Tool**: Place metallic balls with different material properties (Steel, Aluminum, Copper, Iron) that affect physics simulations.
-- **Dotted Path Tool**: Draw constraint paths that connect physics objects and define movement limitations.
-- **Custom Tldraw Integration**: Extended Tldraw with custom shape utilities and drawing tools for physics-aware design.
-- **Physics-Aware AI**: The AI system recognizes physics shapes and generates appropriate Matter.js-based animations.
+### 5. Comprehensive Physics Toolkit
 
-### 6. Advanced Canvas Features
-- **Custom Shape System**: Metallic balls and dotted paths are fully integrated Tldraw shapes with proper rendering and interaction.
-- **Material Properties**: Different materials affect the visual appearance and physics behavior of generated animations.
-- **Constraint Visualization**: Dotted paths visually represent physics constraints that will be applied in the final animation.
+#### **Enhanced Material Brush Tool**
+- **Multi-Shape Support**: Create Circles, Rectangles, and Polygons with physics properties
+- **Material Types**: Steel, Aluminum, Copper, Iron, and Wood with realistic material properties  
+- **Shape Selection**: Dropdown interface for shape type selection
+- **Physics Integration**: Each shape has appropriate density, restitution, and friction values
+
+#### **Friction Brush Tool**
+- **Three Friction Levels**: Light, Medium, and Heavy damping effects
+- **Dual Modes**: Paint friction directly on bodies OR create environmental friction zones
+- **Visual Feedback**: Color-coded friction indicators (Light Blue → Orange → Dark Red)
+- **Brush Controls**: Adjustable brush size and real-time friction preview
+- **Physics Properties**: Configurable friction, frictionAir, and frictionStatic values
+
+#### **Water Brush Tool**  
+- **Water Depth System**: Shallow, Medium, and Deep water with different properties
+- **Buoyancy Effects**: Realistic density, buoyancy, and viscosity calculations
+- **Environmental Zones**: Create water areas that affect all objects within them
+- **Visual Water Rendering**: Depth-based color coding and wave effects
+- **Physics Integration**: Full Matter.js buoyancy and resistance simulation
+
+#### **Advanced Constraint System**
+- **Dotted Path Tool**: Draw visual constraint connectors between physics objects
+- **Intelligent Anchoring**: Automatic anchor point generation along constraint paths
+- **Constraint Types**: Support for ropes, springs, and rigid connections
+- **Visual Feedback**: Real-time constraint visualization and connection indicators
+
+### 6. Advanced Physics Shape System
+- **Rectangle Physics Bodies**: Stable, stackable rectangular objects with material properties
+- **Polygon Physics Bodies**: Multi-sided shapes (hexagons) for complex interactions  
+- **Environmental Zones**: Friction and water zones that affect object behavior within their bounds
+- **Material Property System**: Visual and physics differentiation based on material selection
+- **Constraint Visualization**: Dotted paths represent physics connections in the final simulation
 
 ## Setup Instructions
 1. Clone the repository
 2. Install dependencies: `npm install`
 3. Set up environment variables:
-   \`\`\`bash
+   ```bash
    # .env.local
-   CLAUDE_API_KEY=your_claude_api_key
-   NEXT_PUBLIC_VERCEL_TOKEN=your_vercel_token # Optional, for deployment
-   \`\`\`
+   CLAUDE_API_KEY=your_claude_api_key              # Primary AI provider
+   OPENAI_API_KEY=your_openai_api_key              # Alternative AI provider  
+   NEXT_PUBLIC_VERCEL_TOKEN=your_vercel_token      # Optional, for deployment
+   ```
+   
+   **API Provider Options:**
+   - **Claude (Recommended)**: Best for physics detection and advanced reasoning
+   - **OpenAI**: Alternative provider with GPT-4 Vision support
+   - **Dual Support**: The system automatically handles provider selection and fallbacks
+
 4. Run development server: `npm run dev`
 5. Open `http://localhost:3000` in your browser.
+6. Configure API keys through the in-app API Key Manager for secure key management.
 
 ## Core Workflows
 
@@ -119,14 +159,37 @@ An AI-powered interactive design tool that converts hand-drawn sketches into int
 
 ### Sketching and First Generation
 1. Draw your design on the left canvas using standard Tldraw tools.
-2. **Use Physics Tools** (optional):
-   - Click "Material Brush" to place metallic balls with different materials
-   - Click "Dotted Path" to draw constraint paths between objects
-   - Select materials from the dropdown (Steel, Aluminum, Copper, Iron)
+2. **Use Advanced Physics Tools** (optional):
+
+   **Material Brush Tool:**
+   - Select a material (Steel, Aluminum, Copper, Iron, Wood)
+   - Choose shape type (Circle, Rectangle, Polygon)
+   - Click "Material Brush" and drag to create physics objects
+   
+   **Friction Brush Tool:**
+   - Click "Friction Brush" to activate
+   - Choose friction level (Light, Medium, Heavy)
+   - Select mode: Paint Bodies OR Create Zones
+   - Adjust brush size and paint friction effects
+   
+   **Water Brush Tool:**
+   - Click "Water Brush" to activate  
+   - Select water depth (Shallow, Medium, Deep)
+   - Create water zones for buoyancy effects
+   - Configure density and viscosity properties
+   
+   **Dotted Connector Tool:**
+   - Click "Dotted Connector" to draw constraint paths
+   - Connect physics objects with visible constraint lines
+   - Creates anchors and connections in the final simulation
+
 3. Select the shapes you want to animate.
 4. Click the "Animate" button.
-5. The AI will generate a design based on your sketch and project context, with physics-aware animations if physics shapes are detected.
-6. The "Follow-Up" modal will appear with the first generated design.
+5. The **Dual Agent AI System** will:
+   - **Detection Agent**: Analyze your sketch for physics patterns and environmental effects
+   - **Code Agent**: Generate optimized Matter.js code with all physics properties
+6. The system handles friction zones, water effects, material properties, and constraints automatically.
+7. The "Follow-Up" modal will appear with the first generated design.
 
 ### Iterative Design
 1. In the "Follow-Up" modal, provide feedback on the generated design.
@@ -142,79 +205,105 @@ An AI-powered interactive design tool that converts hand-drawn sketches into int
 4. Use the "Deploy" button to deploy the design to Vercel (requires `NEXT_PUBLIC_VERCEL_TOKEN`).
 
 ## API Integration
-- **Claude Vision API**: Powers the core AI generation, now with enhanced contextual prompting and physics-aware animation generation.
-- **tldraw**: Provides the interactive drawing canvas with custom physics shape utilities and tools.
-- **Matter.js**: Physics engine integration for realistic physics simulations in generated animations.
-- **Vercel API**: Used for one-click deployment of generated designs.
+- **Dual AI Provider Support**: 
+  - **Anthropic Claude 3.5 Sonnet**: Primary provider for advanced physics reasoning and detection
+  - **OpenAI GPT-4 Vision**: Alternative provider with vision capabilities and fallback support
+  - **Automatic Provider Selection**: Intelligent switching based on availability and task requirements
+- **Custom API Endpoint**: `/api/generate-design` handles both providers with unified interface
+- **Advanced Physics Detection**: Specialized prompts for constraint detection and material property analysis
+- **Tldraw Integration**: Custom shape utilities and tools with full physics property support
+- **Matter.js Export System**: Advanced physics export with friction zones, water effects, and constraints
+- **Vercel Deployment API**: One-click deployment of generated physics simulations
 
 ## Technical Architecture
 
-### Custom Tldraw Integration
-- **MetallicBallShapeUtil**: Custom shape utility for physics balls with material properties
-- **DottedPathShapeUtil**: Custom shape utility for constraint paths with physics connections
-- **MaterialBrushTool**: Custom tool for placing and configuring physics balls
-- **DottedPathTool**: Custom tool for drawing constraint paths between objects
+### Advanced Physics Shape System
+- **MetallicBallShapeUtil**: Enhanced metallic physics balls with material property visualization
+- **PhysicsRectangleShapeUtil**: Rectangular physics bodies with fixed recursion issues  
+- **PhysicsPolygonShapeUtil**: Multi-sided physics shapes (hexagons) with SVG rendering
+- **FrictionZoneShapeUtil**: Environmental friction areas affecting object movement
+- **WaterZoneShapeUtil**: Buoyancy zones with depth-based physics properties
+- **DottedPathShapeUtil**: Constraint connectors with anchor point generation
 
-### Physics System
-- **Material Properties**: Different materials (Steel, Aluminum, Copper, Iron) with unique visual and physics characteristics
-- **Constraint System**: Dotted paths represent physical constraints that connect objects in the simulation
-- **AI Recognition**: The AI system can detect physics shapes and generate appropriate Matter.js code for realistic simulations
+### Comprehensive Physics Toolkit
+- **Enhanced MaterialBrushTool**: Multi-shape creation (Circle, Rectangle, Polygon) with material selection
+- **FrictionBrushTool**: Environmental friction painting with three intensity levels
+- **WaterBrushTool**: Water zone creation with depth-based buoyancy effects  
+- **DottedPathTool**: Constraint drawing with real-time anchor visualization
+- **Integrated UI Controls**: Advanced selectors for all tool properties and configurations
 
-### Animation Generation
-- **Physics-Aware AI**: When physics shapes are detected, the AI generates Matter.js-based animations with proper constraints and material properties
-- **Fallback System**: For non-physics sketches, the system falls back to standard CSS/JavaScript animations
-- **Embedded Physics**: Generated HTML includes embedded Matter.js physics simulations that run in the browser
+### Advanced Matter.js Export System
+- **exportToMatter.ts**: Sophisticated physics body generation with:
+  - Material property mapping (density, restitution, friction)
+  - Environmental zone detection (friction and water areas)
+  - Constraint system with anchor bodies and connections
+  - Buoyancy calculations for water effects
+  - Real-time physics property application
 
-### AI System Architecture
+### Dual Agent AI Architecture
 
-#### twoLayerAI System (`utils/ai/twoLayerAI.ts`)
-The **twoLayerAI** is the orchestrator system that manages the entire AI processing pipeline through two distinct layers:
+#### PhysicsAgentCoordinator (`utils/ai/agentSystem.ts`)
+The **PhysicsAgentCoordinator** orchestrates the entire AI processing pipeline through two specialized agents:
 
-- **Role**: System coordination and workflow management
-- **Function**: Orchestrates data flow between AI agents, handles fallbacks, and manages error recovery
-- **Architecture**: Two-stage processing pipeline with specialized agents
+- **Role**: System coordination, workflow management, and error handling
+- **Function**: Manages data flow between agents, handles fallbacks, and ensures optimal results
+- **Architecture**: Dual-agent coordination with specialized physics expertise
 
-#### Agent 1: Visual Analysis Layer
-- **Location**: Integrated within twoLayerAI system
-- **Primary Role**: Shape recognition and context analysis
-- **Responsibilities**:
-  - Analyzes canvas screenshots to identify drawn shapes
-  - Recognizes physics elements (metallic balls, dotted paths, constraints)
-  - Detects material properties and spatial relationships
-  - Builds contextual understanding of sketch intent
-  - Provides structured analysis data for code generation
+#### Detection Agent: Physics Analysis Specialist  
+- **Class**: `PhysicsDetectionAgent`
+- **Primary Role**: Advanced physics pattern recognition and constraint analysis
+- **Specialized Capabilities**:
+  - **Constraint Detection**: Avoids over-constraining physics simulations
+  - **Material Recognition**: Identifies material properties from visual cues
+  - **Environmental Analysis**: Detects friction and water zones
+  - **Triangle Orientation Awareness**: Understands directional physics behaviors
+  - **Spatial Relationship Analysis**: Maps object interactions and dependencies
+  - **Confidence Scoring**: Provides detection confidence levels for validation
 
-#### Agent 2: Code Generation Layer
-- **Location**: Integrated within twoLayerAI system
-- **Primary Role**: Physics-aware code generation
-- **Responsibilities**:
-  - Takes Agent 1's analysis and generates appropriate code
-  - Creates Matter.js physics simulations for detected physics shapes
-  - Generates HTML/CSS/JavaScript with embedded physics
-  - Implements material properties and constraint systems
-  - Produces fallback animations for non-physics elements
+#### Code Agent: Physics Code Generation Specialist
+- **Class**: `PhysicsCodeAgent`  
+- **Primary Role**: Matter.js physics code generation with environmental effects
+- **Advanced Capabilities**:
+  - **Material Property Implementation**: Converts detected materials to Matter.js properties
+  - **Environmental Zone Generation**: Creates friction and water effect code
+  - **Constraint System Implementation**: Generates anchor points and connection code
+  - **Shape-Specific Physics**: Optimized physics for circles, rectangles, and polygons
+  - **Fallback Code Generation**: Enhanced fallback with physics awareness
+  - **Code Verification**: Validates generated physics simulations
 
-#### AI Processing Workflow
+#### Enhanced AI Processing Workflow
 ```
-User Sketch → twoLayerAI → Agent 1 → Agent 2 → Final Animation
-                ↓           ↓         ↓
-           Orchestrates   Analyzes  Generates
+User Sketch → PhysicsAgentCoordinator → Detection Agent → Code Agent → Physics Simulation
+     ↓              ↓                        ↓              ↓              ↓
+Canvas with    Orchestrates              Analyzes       Generates    Live Matter.js
+Multi-Tools   → Agent Pipeline     →    Physics     →   Physics   →   Simulation
+             Error Handling         Patterns        Code         with Effects
 ```
 
-1. **twoLayerAI** receives the sketch request and project context
-2. **twoLayerAI** dispatches to **Agent 1** for visual analysis
-3. **Agent 1** returns shape/physics analysis to **twoLayerAI**
-4. **twoLayerAI** processes analysis and dispatches to **Agent 2** for code generation
-5. **Agent 2** returns generated code with physics simulations to **twoLayerAI**
-6. **twoLayerAI** delivers final result to user interface
+**Processing Steps:**
+1. **PhysicsAgentCoordinator** receives sketch with material, friction, and water data
+2. **Detection Agent** analyzes physics patterns, materials, and environmental zones
+3. **Detection Agent** provides structured analysis with confidence scores and technical specifications
+4. **Code Agent** receives analysis and generates optimized Matter.js code
+5. **Code Agent** implements material properties, environmental effects, and constraint systems
+6. **PhysicsAgentCoordinator** validates results and delivers complete physics simulation
 
-#### Key Benefits
-- **Specialized Processing**: Each agent focuses on its core competency (analysis vs generation)
-- **Error Handling**: twoLayerAI manages failures and provides graceful fallbacks
-- **Scalability**: Easy to enhance individual agents without affecting the overall system
-- **Physics Awareness**: Deep integration between shape recognition and physics code generation
+#### Advanced Features
+- **Physics Grammar Recognition**: Understands physics patterns and relationships
+- **Constraint Intelligence**: Prevents over-constraining and infinite loops  
+- **Material Property Mapping**: Accurate physics properties for different materials
+- **Environmental Effect Integration**: Seamless friction and water zone implementation
+- **Multi-Provider Support**: Works with both Claude and OpenAI APIs
+- **Error Recovery**: Sophisticated fallback systems with physics awareness
 
 ## Environment Variables
-- `CLAUDE_API_KEY`: **Required** for AI features.
-- `NEXT_PUBLIC_VERCEL_TOKEN`: **Optional**, enables one-click deployment to Vercel.
+- `CLAUDE_API_KEY`: **Primary AI provider** - Recommended for advanced physics reasoning and detection
+- `OPENAI_API_KEY`: **Alternative AI provider** - Provides fallback support and GPT-4 Vision capabilities  
+- `NEXT_PUBLIC_VERCEL_TOKEN`: **Optional** - Enables one-click deployment to Vercel for generated physics simulations
+
+**API Key Management:**
+- Secure in-app API key configuration through the ApiKeyManager component
+- Client-side validation for proper key formats (Claude: `sk-ant-`, OpenAI: `sk-`)
+- Session storage for temporary keys and local storage for persistence
+- Automatic provider selection based on available keys and task requirements
 

@@ -207,9 +207,11 @@ export function exportToMatter(shapes: any[], engine?: any, world?: any, Bodies?
       }
     } else if (shape.type === 'metallic-ball') {
       // Create metallic ball (circle) bodies with material properties
-      const centerX = shape.x + (shape.props.radius || 30);
-      const centerY = shape.y + (shape.props.radius || 30);
-      const radius = shape.props.radius || 30;
+      // Use w/h properties if available, fallback to radius
+      const radius = shape.props.radius || Math.min(shape.props.w || 60, shape.props.h || 60) / 2;
+      const centerX = shape.x + radius;
+      // Ensure Y coordinate is within visible canvas area (minimum 50px from top)
+      const centerY = Math.max(50 + radius, shape.y + radius);
       const material = shape.props.material || 'steel';
       
       // Material property mappings
@@ -253,9 +255,10 @@ export function exportToMatter(shapes: any[], engine?: any, world?: any, Bodies?
     } else if (shape.type === 'physics-rectangle') {
       // Create physics rectangle bodies with material properties
       const centerX = shape.x + (shape.props.w || 100) / 2;
-      const centerY = shape.y + (shape.props.h || 100) / 2;
       const width = shape.props.w || 100;
       const height = shape.props.h || 100;
+      // Ensure Y coordinate is within visible canvas area (minimum 50px from top)
+      const centerY = Math.max(50 + height/2, shape.y + height / 2);
       const material = shape.props.material || 'steel';
       
       // Material property mappings
@@ -300,9 +303,10 @@ export function exportToMatter(shapes: any[], engine?: any, world?: any, Bodies?
     } else if (shape.type === 'physics-polygon') {
       // Create physics polygon bodies with material properties
       const centerX = shape.x + (shape.props.w || 100) / 2;
-      const centerY = shape.y + (shape.props.h || 100) / 2;
       const width = shape.props.w || 100;
       const height = shape.props.h || 100;
+      // Ensure Y coordinate is within visible canvas area (minimum 50px from top)
+      const centerY = Math.max(50 + height/2, shape.y + height / 2);
       const sides = shape.props.sides || 6;
       const material = shape.props.material || 'steel';
       

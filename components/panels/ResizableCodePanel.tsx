@@ -445,8 +445,8 @@ export function ResizableCodePanel({
                     {isGenerating ? (
                       <div className="flex flex-col items-center gap-4">
                         <Loader2 className="w-16 h-16 animate-spin text-primary" />
-                        <h3 className="text-xl font-medium">AI is generating physics simulation...</h3>
-                        <p className="text-muted-foreground">Using enhanced prompting and multiple input formats.</p>
+                        <h3 className="text-xl font-medium">Building physics simulation from your sketch...</h3>
+                        <p className="text-muted-foreground">Converting shapes to interactive physics objects.</p>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center gap-4">
