@@ -294,7 +294,20 @@ Multi-Tools   → Agent Pipeline     →    Physics     →   Physics   →   Si
 - **Material Property Mapping**: Accurate physics properties for different materials
 - **Environmental Effect Integration**: Seamless friction and water zone implementation
 - **Multi-Provider Support**: Works with both Claude and OpenAI APIs
-- **Error Recovery**: Sophisticated fallback systems with physics awareness
+
+
+## Further Documentation
+
+Comprehensive implementation guides are available:
+
+### **Critical System Implementation Guides**
+- **[DUAL_AGENT_AI_SYSTEM.md](./DUAL_AGENT_AI_SYSTEM.md)** - Complete dual-agent AI architecture and implementation
+- **[PHYSICS_TOOLKIT_IMPLEMENTATION.md](./PHYSICS_TOOLKIT_IMPLEMENTATION.md)** - Advanced physics tools and environmental effects
+- **[CUSTOM_TLDRAW_INTEGRATION.md](./CUSTOM_TLDRAW_INTEGRATION.md)** - Custom canvas integration and shape system
+- **[MATTER_JS_EXPORT_SYSTEM.md](./MATTER_JS_EXPORT_SYSTEM.md)** -  Physics export and simulation system
+- **[API_ARCHITECTURE.md](./API_ARCHITECTURE.md)** - Multi-provider API implementation and error handling
+
+These guides provide complete implementation details, code examples, and architectural decisions for all complex systems in SketchPlore.
 
 ## Environment Variables
 - `CLAUDE_API_KEY`: **Primary AI provider** - Recommended for advanced physics reasoning and detection
