@@ -1,6 +1,6 @@
 # SketchPlore
 
-> **AI-powered physics simulation platform that transforms sketches into interactive Physics Simulation**
+> **Sketch a physics scene and get working Matter.js simulation code.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue)](https://typescriptlang.org/)
